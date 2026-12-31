@@ -175,7 +175,7 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [ ] Semak sambungan PHP, pangkalan data dan pelayan web di Live
 - [x] Pasang CodeIgniter 4.7.7 dalam folder `erisalah`
 - [x] Cipta pangkalan data `erisalah`
-- [ ] Sediakan Git, `.gitignore` dan sambungan ke repo GitHub
+- [x] Sediakan Git, `.gitignore` dan sambungan ke repo GitHub
 - [x] Sediakan `.env` (URL, pangkalan data, mod pembangunan)
 - [x] Pastikan halaman utama dan sambungan pangkalan data berfungsi
 
@@ -270,14 +270,14 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 
 | No. RBM | Tarikh | Permintaan / perubahan | Modul / fail terlibat | Ringkasan impak | Status | No. commit Git |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RBM-001** | 2026-12-31 | Cipta README sebagai peraturan pembangunan | `README.md` | Peraturan, pelan dan langkah pembangunan ditetapkan | **SELESAI (Localhost)** | Belum commit |
+| **RBM-001** | 2026-12-31 | Cipta README sebagai peraturan pembangunan | `README.md` | Peraturan, pelan dan langkah pembangunan ditetapkan | **SELESAI (Localhost)** | `ede3528` |
 | **RBM-002** | 2026-12-31 | Pasang PHP 8.5, MariaDB 12.3 dan Composer berasingan daripada XAMPP | `C:\erisalah-server` (luar Git) | eRisalah ada persekitaran sendiri; projek lain tidak terjejas | **SELESAI (Localhost)** | Tiada (luar Git) |
-| **RBM-003** | 2026-12-31 | Tambah aliran kerja wajib lima langkah | `README.md` | Setiap perubahan melalui localhost, Git, README, kebenaran dan deploy | **SELESAI (Localhost)** | Belum commit |
-| **RBM-004** | 2026-12-31 | Push memerlukan kelulusan dan repo kekal private | `README.md` | Tiada push tanpa kelulusan pemilik sistem | **SELESAI (Localhost)** | Belum commit |
-| **RBM-005** | 2026-12-31 | Pasang dan konfigurasi CodeIgniter 4.7.7 | `app/Config/App.php`, `Database.php`, `Filters.php`, `.env` (luar Git) | Rangka sistem berfungsi; CSRF aktif; zon masa Kuala Lumpur | **SELESAI (Localhost)** | Belum commit |
-| **RBM-006** | 2026-12-31 | Sekat capaian fail sensitif melalui pelayar | `.htaccess` | `.env`, `vendor/` dan `.git/` tidak boleh dibaca melalui Apache | **SELESAI (Localhost)** | Belum commit |
-| **RBM-007** | 2026-12-31 | Tambah cara kerja revert jika berlaku ralat di Live | `README.md` | Live boleh dipulihkan kepada keadaan sebelum ralat | **SELESAI (Localhost)** | Belum commit |
-| **RBM-008** | 2026-12-31 | Kunci pakej Composer kepada PHP 8.4.25 | `composer.json`, `composer.lock` | Pakej yang dipasang serasi dengan Live | **SELESAI (Localhost)** | Belum commit |
-| **RBM-009** | 2026-12-31 | Tukar PHP localhost daripada 8.5 kepada 8.4 | `C:\erisalah-server\php` (luar Git), `README.md` | Ujian localhost menggunakan siri PHP yang sama dengan Live | **SELESAI (Localhost)** | Belum commit |
-| **RBM-010** | 2026-12-31 | Guna format RBM-XXX untuk log perubahan | `README.md` | Setiap perubahan boleh dijejak melalui ID dan nombor commit | **SELESAI (Localhost)** | Belum commit |
-| **RBM-011** | 2026-12-31 | Guna tiga peraturan IDAM: tag pemulihan, pemisahan Langkah 4 dan 5, `rclone copy` sekali sahaja | `README.md` | Revert lebih mudah; tiada deploy tanpa YA; risiko SSH disekat berkurang | **SELESAI (Localhost)** | Belum commit |
+| **RBM-003** | 2026-12-31 | Tambah aliran kerja wajib lima langkah | `README.md` | Setiap perubahan melalui localhost, Git, README, kebenaran dan deploy | **SELESAI (Localhost)** | `ede3528` |
+| **RBM-004** | 2026-12-31 | Push memerlukan kelulusan dan repo kekal private | `README.md` | Tiada push tanpa kelulusan pemilik sistem | **SELESAI (Localhost)** | `ede3528` |
+| **RBM-005** | 2026-12-31 | Pasang dan konfigurasi CodeIgniter 4.7.7 | `app/Config/App.php`, `Database.php`, `Filters.php`, `.env` (luar Git) | Rangka sistem berfungsi; CSRF aktif; zon masa Kuala Lumpur | **SELESAI (Localhost)** | `ede3528` |
+| **RBM-006** | 2026-12-31 | Sekat capaian fail sensitif melalui pelayar | `.htaccess` | `.env`, `vendor/` dan `.git/` tidak boleh dibaca melalui Apache | **SELESAI (Localhost)** | `ede3528` |
+| **RBM-007** | 2026-12-31 | Tambah cara kerja revert jika berlaku ralat di Live | `README.md` | Live boleh dipulihkan kepada keadaan sebelum ralat | **SELESAI (Localhost)** | `ede3528` |
+| **RBM-008** | 2026-12-31 | Kunci pakej Composer kepada PHP 8.4.25 | `composer.json`, `composer.lock` | Pakej yang dipasang serasi dengan Live | **SELESAI (Localhost)** | `ede3528` |
+| **RBM-009** | 2026-12-31 | Tukar PHP localhost daripada 8.5 kepada 8.4 | `C:\erisalah-server\php` (luar Git), `README.md` | Ujian localhost menggunakan siri PHP yang sama dengan Live | **SELESAI (Localhost)** | `ede3528` |
+| **RBM-010** | 2026-12-31 | Guna format RBM-XXX untuk log perubahan | `README.md` | Setiap perubahan boleh dijejak melalui ID dan nombor commit | **SELESAI (Localhost)** | `ede3528` |
+| **RBM-011** | 2026-12-31 | Guna tiga peraturan IDAM: tag pemulihan, pemisahan Langkah 4 dan 5, `rclone copy` sekali sahaja | `README.md` | Revert lebih mudah; tiada deploy tanpa YA; risiko SSH disekat berkurang | **SELESAI (Localhost)** | `ede3528` |
