@@ -223,6 +223,8 @@ return [
         'submit'            => 'Log in',
         'failed'            => 'The user ID or password is incorrect.',
         'tooMany'           => 'Too many attempts. Please wait a minute and try again.',
+        'demoTitle'         => 'Demo login',
+        'demoNote'          => 'Shown only on this computer, for testing.',
         'loggedOut'         => 'You have logged out.',
         'changeTitle'       => 'Change Password',
         'forced'            => 'You are using a temporary password. Choose your own password to continue.',

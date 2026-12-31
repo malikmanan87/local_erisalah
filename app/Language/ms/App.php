@@ -222,6 +222,8 @@ return [
         'submit'            => 'Log masuk',
         'failed'            => 'ID pengguna atau kata laluan tidak betul.',
         'tooMany'           => 'Terlalu banyak percubaan. Sila tunggu seminit dan cuba lagi.',
+        'demoTitle'         => 'Log masuk demo',
+        'demoNote'          => 'Dipaparkan di komputer ini sahaja, untuk ujian.',
         'loggedOut'         => 'Anda telah log keluar.',
         'changeTitle'       => 'Tukar Kata Laluan',
         'forced'            => 'Anda menggunakan kata laluan sementara. Pilih kata laluan sendiri untuk meneruskan.',

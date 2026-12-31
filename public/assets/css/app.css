@@ -237,6 +237,13 @@ input::placeholder { color: var(--text-muted); }
 .language-switch button[aria-pressed="true"] { background: var(--blue); color: #fff; }
 .blank-page .language-switch { width: fit-content; margin: 20px auto 0; background: #fff; }
 
+.demo-accounts { margin-top: 20px; padding: 22px clamp(22px, 9vw, 50px); }
+.demo-accounts h2 { font-size: 15px; }
+.demo-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.demo-group strong { flex: 0 0 100%; font-size: 13px; font-weight: 500; }
+.demo-group button { min-height: 34px; padding: 4px 14px; border: 1px solid var(--border); border-radius: 17px; background: #fff; color: var(--blue); font: inherit; font-size: 13px; cursor: pointer; }
+.demo-group button:hover { background: var(--blue-soft); }
+
 /* Administration */
 .alert { margin-bottom: 20px; padding: 14px 18px; border-left: 4px solid #c3283c; border-radius: 6px; background: #fdecee; color: #8c1526; }
 .login-card .alert { margin: 0; }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Database\Seeds\DemoSeeder;
+use App\Libraries\DemoAccounts;
 use App\Models\UserModel;
 use Tests\Support\FeatureTestCase;
 
@@ -113,6 +115,26 @@ final class AuthTest extends FeatureTestCase
 
         $this->actingAs($user)->get('admin/users')->assertRedirectTo(site_url('password'));
         $this->actingAs($user)->get('password')->assertStatus(200);
+    }
+
+    public function testDemoLoginIsOfferedOnlyOnADevelopmentComputer(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $demo = new DemoAccounts();
+
+        $this->assertSame([], $demo->forLogin('production', '127.0.0.1'));
+        $this->assertSame([], $demo->forLogin('testing', '127.0.0.1'));
+        $this->assertSame([], $demo->forLogin('development', '10.0.20.30'));
+
+        $groups = $demo->forLogin('development', '::1');
+        $this->assertSame(['', 'JTM', 'HR'], array_keys($groups));
+        $this->assertSame([1, 4, 4], array_values(array_map(count(...), $groups)));
+
+        foreach (array_merge(...array_values($groups)) as $user) {
+            $this->assertTrue(password_verify(DemoAccounts::PASSWORD, $user['password_hash']));
+        }
+
+        $this->withSession([])->get('login')->assertDontSee('Demo login');
     }
 
     public function testLogoutEndsTheSession(): void

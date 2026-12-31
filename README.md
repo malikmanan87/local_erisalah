@@ -252,6 +252,7 @@ php vendor\bin\phpunit --no-coverage
 ### Akaun
 
 - Akaun demo localhost: ID `admin`, kata laluan `123` (Super Admin). Akaun lain seperti `jtm.admin`, `jtm.head`, `jtm.officer` dan `jtm.viewer` menggunakan kata laluan yang sama; begitu juga `hr.*`.
+- Halaman log masuk memaparkan butang **Log masuk demo** bagi setiap peranan. Butang hanya muncul dalam mod `development` dan apabila dibuka dari komputer yang sama.
 - **Akaun demo tidak boleh wujud di Live.** `DemoSeeder` enggan berjalan dalam mod `production`.
 - Super Admin pertama di Live: `php spark admin:create <id> "<nama>"`. Arahan ini memaparkan kata laluan sementara yang wajib ditukar semasa log masuk pertama.
 

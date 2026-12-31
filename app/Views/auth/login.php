@@ -10,4 +10,5 @@
     <label><?= lang('App.auth.password') ?><input type="password" name="password" autocomplete="current-password" required></label>
     <button class="button button-primary" type="submit"><?= lang('App.auth.submit') ?></button>
 </form>
+<?php if ($demoAccounts !== []): ?><?= $this->include('auth/demo_accounts') ?><?php endif ?>
 <?= $this->endSection() ?>

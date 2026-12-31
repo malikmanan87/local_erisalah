@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\DemoAccounts;
 use App\Models\AuditLogModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -14,7 +15,10 @@ class Auth extends BaseController
             return redirect()->to(site_url('/'));
         }
 
-        return view('auth/login', ['title' => lang('App.auth.title')]);
+        return view('auth/login', [
+            'title'        => lang('App.auth.title'),
+            'demoAccounts' => (new DemoAccounts())->forLogin(ENVIRONMENT, $this->request->getIPAddress()),
+        ]);
     }
 
     public function attempt(): RedirectResponse

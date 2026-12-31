@@ -3,6 +3,7 @@
 namespace App\Database\Seeds;
 
 use App\Enums\Role;
+use App\Libraries\DemoAccounts;
 use App\Models\DepartmentModel;
 use App\Models\UserModel;
 use CodeIgniter\Database\Seeder;
@@ -10,12 +11,10 @@ use RuntimeException;
 
 /**
  * Demo accounts for local testing only: "admin", plus one user per role in two
- * made-up departments (jtm.admin, jtm.head, hr.officer and so on).
+ * made-up departments (jtm.admin, jtm.head, hr.officer and so on). DemoAccounts lists them.
  */
 class DemoSeeder extends Seeder
 {
-    private const PASSWORD = '123';
-
     public function run(): void
     {
         // The password is public knowledge, so these accounts must never reach a live server.
@@ -50,7 +49,7 @@ class DemoSeeder extends Seeder
             'name'                 => $name,
             'role'                 => $role->value,
             'department_id'        => $departmentId,
-            'password_hash'        => password_hash(self::PASSWORD, PASSWORD_DEFAULT),
+            'password_hash'        => password_hash(DemoAccounts::PASSWORD, PASSWORD_DEFAULT),
             'must_change_password' => 0,
         ]);
     }
