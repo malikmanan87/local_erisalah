@@ -215,6 +215,8 @@ class IncomingLetters extends BaseController
         $newer       = model(LetterModel::class)->select('id')->where('replaces_letter_id', $letter['id'])->first();
         $canReview   = $current->is(Role::DepartmentHead) && $letter['status'] === 'under_review';
 
+        // A viewer may add remarks for as long as the officer who asked is not done.
+        $openIds     = array_column(array_filter($assignments, static fn (array $a): bool => $a['status'] !== 'completed'), 'id');
         $canDelegate = $own !== null && $own['status'] !== 'completed' && $current->is(Role::Officer);
 
         return view('incoming_letters/show', [
@@ -227,8 +229,9 @@ class IncomingLetters extends BaseController
             'oldFiles'    => $isStaff ? array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] !== null) : [],
             'assignments' => $assignments,
             'updates'     => $assignments === [] ? [] : model(AssignmentUpdateModel::class)->forLetter((int) $letter['id']),
-            'canReport'   => $own !== null && $own['status'] !== 'completed' && $current->is(Role::Officer, Role::Viewer),
-            'waitsFor'    => $own === null ? [] : array_column(array_filter($assignments, static fn (array $a): bool => $a['parent_id'] === $own['id'] && $a['status'] !== 'completed'), 'officer_name'),
+            'canReport'   => $own !== null && $own['status'] !== 'completed' && $current->is(Role::Officer),
+            'canRemark'   => $current->is(Role::Viewer) && in_array($own['parent_id'] ?? $own['id'] ?? null, $openIds, true),
+            'waitsFor'    => $own === null ? [] : array_column(array_filter($assignments, static fn (array $a): bool => $a['parent_id'] === $own['id'] && $a['status'] !== 'completed' && ! LetterAssignmentModel::isRemark($a)), 'officer_name'),
             'canDelegate' => $canDelegate,
             'colleagues'  => $canDelegate ? array_filter(
                 model(UserModel::class)->activeStaff((int) $user['department_id'], [Role::Officer, Role::Viewer]),

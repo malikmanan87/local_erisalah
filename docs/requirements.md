@@ -37,7 +37,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 | Admin Jabatan | `department_admin` | Urus Pegawai dan Pemerhati jabatannya; akaun Ketua dan Admin di bawah Super Admin sahaja. Daftar surat, terima surat antara jabatan, arkib rekod jabatan |
 | Ketua Jabatan | `department_head` | Semak, agih, luluskan surat keluar, pantau |
 | Pegawai | `officer` | Ambil tindakan ke atas surat yang ditugaskan, tugaskan pula kepada pegawai lain atau pemerhati, sediakan draf surat keluar |
-| Viewer | `viewer` | Lihat surat Biasa jabatannya. Bagi surat yang ditugaskan kepadanya, termasuk Sulit: tulis catatan, lampirkan PDF dan tandakan bahagiannya selesai. Tidak boleh menugaskan orang lain |
+| Viewer | `viewer` | Lihat surat Biasa jabatannya. Bagi surat yang ditugaskan kepadanya, termasuk Sulit: tulis remark dan lampirkan PDF sahaja. Tidak boleh mengubah status tindakan atau menugaskan orang lain |
 
 - Lebih daripada seorang boleh memegang peranan Ketua Jabatan dalam satu jabatan, untuk pegawai yang diberi kuasa atau pemangku *(cadangan)*.
 - Setiap jabatan hanya melihat rekodnya sendiri. Semakan ini dibuat di pelayan bagi setiap permintaan.
@@ -50,7 +50,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 2. Ketua Jabatan menerima notifikasi dan menyemak surat.
 3. Ketua Jabatan memilih pegawai, memberi arahan dan menetapkan tarikh akhir, atau memulangkan surat kepada Admin dengan catatan.
 4. Pegawai mengambil tindakan sendiri, atau menugaskan pegawai lain atau pemerhati. Setiap penerima menulis catatan dan memuat naik dokumen.
-5. Surat selesai apabila semua yang ditugaskan selesai.
+5. Surat selesai apabila semua pegawai yang ditugaskan selesai.
 6. Admin mengarkibkan surat. Rekod surat tidak dipadam.
 
 | Status | Kod | Maksud |
@@ -95,16 +95,17 @@ Penugasan oleh pegawai:
 
 - Pegawai yang memegang surat boleh menugaskan pegawai atau pemerhati aktif jabatannya, dengan arahan dan tarikh akhir. Penerima yang sudah memegang surat itu tidak boleh dipilih lagi.
 - Tarikh akhir tidak boleh melebihi tarikh akhir pegawai itu sendiri. Jika tarikhnya sudah lepas, hanya hari ini boleh dipilih.
-- Pegawai asal kekal bertanggungjawab. Bahagiannya bertukar kepada In progress, dan hanya boleh ditanda Completed selepas semua yang ditugaskannya selesai.
+- Pegawai asal kekal bertanggungjawab. Bahagiannya bertukar kepada In progress, dan hanya boleh ditanda Completed selepas semua pegawai yang ditugaskannya selesai. Pemerhati tidak perlu ditunggu.
+- Pemerhati menulis remark, dengan PDF jika perlu, seberapa kali selagi bahagian pegawai yang menugaskannya masih dibuka. Remark tidak mengubah status surat atau tindakan.
 - Pegawai kedua boleh menugaskan orang lain pula. Pemerhati tidak boleh.
 - Pegawai boleh menarik balik tugasan yang diberinya selagi penerima belum bertindak.
 - Rantaian tugasan dipaparkan kepada Admin, Ketua Jabatan dan semua yang ditugaskan.
-- Apabila Ketua membuka semula bahagian penerima, bahagian pegawai di atasnya turut dibuka semula.
+- Apabila Ketua membuka semula bahagian seorang pegawai, bahagian pegawai di atasnya turut dibuka semula.
 
 Laporan dan arkib:
 
-- Setiap penerima tugasan melaporkan bahagiannya sendiri: In progress, Awaiting reply atau Completed. Catatan wajib; satu PDF boleh dilampirkan.
-- Status surat mengikut semua penerima tugasan: Completed jika semuanya selesai; Awaiting reply jika semua yang belum selesai sedang menunggu jawapan; selain itu In progress.
+- Setiap pegawai yang ditugaskan melaporkan bahagiannya sendiri: In progress, Awaiting reply atau Completed. Catatan wajib; satu PDF boleh dilampirkan.
+- Status surat mengikut semua pegawai yang ditugaskan: Completed jika semuanya selesai; Awaiting reply jika semua yang belum selesai sedang menunggu jawapan; selain itu In progress.
 - Selepas memilih Completed, penerima tidak boleh melapor lagi, kecuali Ketua Jabatan membuka semula bahagiannya.
 - Ketua Jabatan boleh membuka semula bahagian seorang penerima dengan sebab, selagi surat belum diarkibkan dan penerima itu masih aktif dalam jabatan. Surat kembali kepada In progress; tarikh akhir tidak berubah.
 - Catatan dan dokumen tindakan hanya dilihat oleh Admin, Ketua Jabatan dan mereka yang ditugaskan.
@@ -211,8 +212,8 @@ Loceng memaparkan bilangan notifikasi yang belum dibaca. Bilangan dikemas kini a
 |---|---|
 | Ketua Jabatan | Surat masuk menunggu semakan; surat keluar menunggu kelulusan; tindakan surat jabatan lewat; semua tindakan selesai |
 | Admin Jabatan | Surat dipulangkan; surat daripada jabatan lain menunggu diterima; surat ditolak oleh jabatan penerima; semua tindakan selesai |
-| Pegawai dan pemerhati | Surat ditugaskan; bahagiannya dibuka semula; tugasan hampir tarikh akhir atau lewat |
-| Pegawai yang menugaskan | Penerima yang ditugaskannya selesai |
+| Pegawai dan pemerhati | Surat ditugaskan; bahagian pegawai dibuka semula; tugasan hampir tarikh akhir atau lewat |
+| Pegawai yang menugaskan | Pegawai yang ditugaskannya selesai; pemerhati memberi remark |
 | Penyedia surat keluar | Surat diluluskan, dipulangkan atau ditolak; balasan sampai |
 
 - Peringatan bermula 3 hari dan 1 hari sebelum tarikh akhir, dan selepas ia lewat. Ia disemak sekali sehari apabila pengguna membuka sistem, jadi tiada tugas berjadual diperlukan.

@@ -61,6 +61,7 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Penugasan oleh pegawai kepada pegawai lain atau pemerhati, dan catatan pemerhati (RBM-035)
 - [x] Balasan yang dipautkan kepada surat asal (RBM-036)
 - [x] Notifikasi dan peringatan dalam sistem (RBM-037)
+- [x] Pemerhati hanya memberi remark, tanpa mengubah status (RBM-038)
 - [ ] Tukar penerima apabila akaun dinyahaktifkan semasa tugasan berjalan
 - [ ] Carian penuh, laporan dan eksport
 

@@ -19,6 +19,16 @@ class LetterAssignmentModel extends Model
     ];
 
     /**
+     * A viewer an officer asked for a remark: they do not report progress, so nobody waits for them.
+     *
+     * @param array<string, mixed> $assignment From forLetter()
+     */
+    public static function isRemark(array $assignment): bool
+    {
+        return $assignment['officer_role'] === 'viewer' && $assignment['parent_id'] !== null;
+    }
+
+    /**
      * Work that is passed on is due no later than the officer's own part, or today when that day has gone.
      *
      * @param array<string, mixed> $own The officer's assignment

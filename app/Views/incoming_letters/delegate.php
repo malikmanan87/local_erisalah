@@ -12,7 +12,7 @@
                 <fieldset>
                     <legend><?= lang('App.letters.people') ?> *</legend>
                     <?php foreach ($colleagues as $person): ?>
-                        <label class="choice"><input type="checkbox" name="officers[]" value="<?= (int) $person['id'] ?>" <?= in_array((string) $person['id'], $chosen, true) ? 'checked' : '' ?>> <?= esc($person['name']) ?> (<?= esc(lang('App.roles.' . $person['role'])) ?>)</label>
+                        <label class="choice"><input type="checkbox" name="officers[]" value="<?= (int) $person['id'] ?>" <?= in_array((string) $person['id'], $chosen, true) ? 'checked' : '' ?>> <?= esc($person['name']) ?> (<?= esc(lang('App.roles.' . $person['role'])) ?><?= $person['role'] === 'viewer' ? ', ' . lang('App.letters.remarkOnly') : '' ?>)</label>
                     <?php endforeach ?>
                 </fieldset>
                 <label><?= lang('App.letters.instruction') ?> *<textarea name="instruction" rows="3" maxlength="2000" required><?= esc(old('instruction', '', false)) ?></textarea></label>

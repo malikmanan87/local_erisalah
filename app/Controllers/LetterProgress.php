@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Enums\Role;
 use App\Exceptions\LetterConflict;
 use App\Models\LetterAssignmentModel;
 use App\Models\LetterModel;
@@ -10,7 +11,7 @@ use CodeIgniter\HTTP\RedirectResponse;
 use Throwable;
 
 /**
- * What an officer or viewer reports about a letter assigned to them.
+ * What an officer reports about a letter assigned to them, or the remark a viewer was asked for.
  */
 class LetterProgress extends BaseController
 {
@@ -18,6 +19,7 @@ class LetterProgress extends BaseController
     {
         $user   = service('currentUser')->get();
         $letter = model(LetterModel::class)->findIncoming((int) $id, $user) ?? throw PageNotFoundException::forPageNotFound();
+        $remark = service('currentUser')->is(Role::Viewer);
         $status = $this->postText('status');
         $note   = $this->postText('progress_note');
         $files  = service('letterFiles');
@@ -28,7 +30,7 @@ class LetterProgress extends BaseController
             $file = null;
         }
 
-        if (! in_array($status, LetterAssignmentModel::REPORT_STATUSES, true)) {
+        if (! $remark && ! in_array($status, LetterAssignmentModel::REPORT_STATUSES, true)) {
             $errors['status'] = lang('App.letters.chooseStatus');
         }
 
@@ -49,7 +51,11 @@ class LetterProgress extends BaseController
         $stored = $file === null ? null : $files->store($file);
 
         try {
-            service('letterWorkflow')->report((int) $letter['id'], $status, $note, $stored, $user);
+            if ($remark) {
+                service('letterWorkflow')->remark((int) $letter['id'], $note, $stored, $user);
+            } else {
+                service('letterWorkflow')->report((int) $letter['id'], $status, $note, $stored, $user);
+            }
         } catch (Throwable $e) {
             if ($stored !== null) {
                 $files->delete($stored['stored_name']);
@@ -64,6 +70,6 @@ class LetterProgress extends BaseController
             return $redirect->withInput()->with('errors', ['save' => lang('App.letters.saveFailed')]);
         }
 
-        return $redirect->with('message', lang('App.letters.progressSaved'));
+        return $redirect->with('message', lang($remark ? 'App.letters.remarkSaved' : 'App.letters.progressSaved'));
     }
 }

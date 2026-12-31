@@ -583,16 +583,18 @@ final class IncomingLettersTest extends LetterTestCase
         $this->delegate($id, $second, [$other['id']]);
         $this->assertSame($this->assignmentOf($id, $second)['id'], $this->assignmentOf($id, $other)['parent_id']);
 
-        // Nobody finishes before the people they assigned.
-        foreach ([$officer, $second] as $user) {
-            $this->report($id, $user, 'completed');
-            $this->assertSame(['conflict' => lang('App.letters.colleaguesOpen')], session('errors'));
-        }
+        // Nobody finishes before the officers they assigned. Nobody waits for viewers.
+        $this->report($id, $officer, 'completed');
+        $this->assertSame(['conflict' => lang('App.letters.colleaguesOpen')], session('errors'));
+        $this->report($id, $second, 'completed');
+        $this->assertSame('completed', $this->assignmentOf($id, $second)['status']);
+        $this->assertSame('in_progress', $this->letterStatus($id));
 
-        foreach ([$viewer, $other, $second] as $user) {
-            $this->report($id, $user, 'completed');
-            $this->assertSame('in_progress', $this->letterStatus($id));
-        }
+        // Too late for the viewer the second officer asked, not for the other one.
+        $this->report($id, $other, '');
+        $this->assertSame(['conflict' => lang('App.letters.reportClosed')], session('errors'));
+        $this->report($id, $viewer, '');
+        $this->assertSame([], session('errors') ?? []);
 
         $this->report($id, $officer, 'completed');
         $this->assertSame('completed', $this->letterStatus($id));
@@ -600,6 +602,42 @@ final class IncomingLettersTest extends LetterTestCase
         $page = $this->actingAs($head)->get("incoming-letters/{$id}")->getBody();
         $this->assertStringContainsString(esc(lang('App.letters.passedOnBy', [$second['name'], format_date(date('Y-m-d', strtotime('+3 days')))])), $page);
         $this->assertStringContainsString(lang('App.history.delegated'), $page);
+        $this->assertStringContainsString(lang('App.letters.remarkNone'), $page);
+        $this->assertStringContainsString(lang('App.letters.remarkGiven'), $page);
+    }
+
+    public function testViewerGivesRemarksWithoutChangingTheProgress(): void
+    {
+        [$id, $head, $officer, $viewer] = $this->delegationSetup();
+        $this->delegate($id, $officer, [$viewer['id']]);
+        $page = $this->actingAs($viewer)->get("incoming-letters/{$id}")->response()->getBody();
+        $this->assertStringContainsString('name="progress_note"', $page);
+        $this->assertStringContainsString('name="attachment"', $page);
+        $this->assertStringNotContainsString('<select name="status"', $page);
+
+        // A status in the request changes nothing, and only the officer decides the state of the letter.
+        $this->report($id, $officer, 'awaiting_reply');
+        $this->assertSame('awaiting_reply', $this->letterStatus($id));
+        foreach (['completed', 'in_progress'] as $status) {
+            $this->report($id, $viewer, $status, 'A remark');
+            $this->assertSame([], session('errors') ?? []);
+            $this->assertSame(['awaiting_reply', 'awaiting_reply'], [$this->letterStatus($id), $this->assignmentOf($id, $officer)['status']]);
+        }
+        $this->seeNumRecords(2, 'assignment_updates', ['user_id' => $viewer['id'], 'status' => 'remark']);
+        $this->report($id, $viewer, '', '');
+        $this->assertSame(['progress_note'], array_keys(session('errors')));
+
+        // The head reopens the officer's part; there is nothing to reopen for a viewer.
+        $this->report($id, $officer, 'completed');
+        $this->assertSame('completed', $this->letterStatus($id));
+        $this->report($id, $viewer, '');
+        $this->assertArrayHasKey('conflict', session('errors'));
+        $this->reopen($id, $head, $viewer);
+        $this->assertSame(['conflict' => lang('App.letters.officerUnavailable')], session('errors'));
+        $this->reopen($id, $head, $officer);
+        $this->report($id, $viewer, '', 'One more');
+        $this->assertSame([], session('errors') ?? []);
+        $this->assertSame('in_progress', $this->letterStatus($id));
     }
 
     public function testViewerWorksOnlyOnAssignedLetters(): void
@@ -688,21 +726,22 @@ final class IncomingLettersTest extends LetterTestCase
         $this->seeNumRecords(2, 'letter_assignments', []);
     }
 
-    public function testReopeningAViewersPartReopensTheOfficersAbove(): void
+    public function testReopeningAPartReopensTheOfficersAbove(): void
     {
-        [$id, $head, $officer, $viewer] = $this->delegationSetup();
+        [$id, $head, $officer] = $this->delegationSetup();
         $second = $this->user('officer', $this->department);
+        $third  = $this->user('officer', $this->department);
         $this->delegate($id, $officer, [$second['id']]);
-        $this->delegate($id, $second, [$viewer['id']]);
+        $this->delegate($id, $second, [$third['id']]);
 
-        foreach ([$viewer, $second, $officer] as $user) {
+        foreach ([$third, $second, $officer] as $user) {
             $this->report($id, $user, 'completed');
         }
 
         $this->reopen($id, $head, $second, 'Figures are missing');
-        $this->assertSame(['in_progress', 'in_progress', 'completed'], array_map(fn (array $user): string => $this->assignmentOf($id, $user)['status'], [$officer, $second, $viewer]));
-        $this->reopen($id, $head, $viewer, 'Figures are missing');
-        $this->assertSame('in_progress', $this->assignmentOf($id, $viewer)['status']);
+        $this->assertSame(['in_progress', 'in_progress', 'completed'], array_map(fn (array $user): string => $this->assignmentOf($id, $user)['status'], [$officer, $second, $third]));
+        $this->reopen($id, $head, $third, 'Figures are missing');
+        $this->assertSame('in_progress', $this->assignmentOf($id, $third)['status']);
         $this->seeNumRecords(3, 'assignment_updates', ['note' => 'Figures are missing']);
         $this->assertSame('in_progress', $this->letterStatus($id));
     }

@@ -268,24 +268,21 @@ class LetterWorkflow extends LetterChanges
                 throw new LetterConflict('App.letters.reportClosed');
             }
 
-            if ($status === 'completed' && (clone $table)->where(['parent_id' => $assignment['id'], 'status !=' => 'completed'])->countAllResults() > 0) {
+            if ($status === 'completed' && in_array($assignment['id'], array_column($this->openWork((int) $letter['id']), 'parent_id'), true)) {
                 throw new LetterConflict('App.letters.colleaguesOpen');
             }
 
-            $now      = date('Y-m-d H:i:s');
-            $updateId = model(AssignmentUpdateModel::class)->insert([
-                'assignment_id' => $assignment['id'], 'user_id' => $user['id'], 'status' => $status, 'note' => $note, 'created_at' => $now,
-            ]);
-
-            if ($file !== null) {
-                model(AttachmentModel::class)->insert($file + [
-                    'letter_id' => $letter['id'], 'assignment_update_id' => $updateId, 'uploaded_by' => (int) $user['id'], 'created_at' => $now,
-                ]);
-            }
-
+            $now = date('Y-m-d H:i:s');
+            $this->saveUpdate($letter, $assignment, $status, $note, $file, $user);
             (clone $table)->where('id', $assignment['id'])->update([
                 'status' => $status, 'completed_at' => $status === 'completed' ? $now : null, 'updated_at' => $now,
             ]);
+
+            // Viewers who were still asked for a remark are too late now.
+            if ($status === 'completed') {
+                (clone $table)->where(['parent_id' => $assignment['id'], 'status !=' => 'completed'])->update(['status' => 'completed', 'completed_at' => $now, 'updated_at' => $now]);
+            }
+
             $this->history($letter, $user, 'progress', null, [
                 ['field' => 'assignment_status', 'old' => $assignment['status'], 'new' => $status],
             ]);
@@ -301,6 +298,34 @@ class LetterWorkflow extends LetterChanges
             }
 
             return ['status' => $letterStatus];
+        });
+    }
+
+    /**
+     * A viewer gives remarks to the officer who asked, for as long as that officer's part is open.
+     * The first one completes what was asked; the state of the letter stays with the officers.
+     *
+     * @param array<string, int|string>|null $file From LetterFiles::store()
+     * @param array<string, mixed>           $user
+     */
+    public function remark(int $id, string $note, ?array $file, array $user): void
+    {
+        $this->change($id, null, self::OPEN_STATUSES, function (array $letter) use ($note, $file, $user): array {
+            $table      = $this->db->table('letter_assignments');
+            $assignment = (clone $table)->where(['letter_id' => $letter['id'], 'officer_id' => $user['id']])->get()->getRowArray();
+            $asked      = $assignment === null || $assignment['parent_id'] === null ? $assignment : (clone $table)->where('id', $assignment['parent_id'])->get()->getRowArray();
+
+            if ($asked === null || $asked['status'] === 'completed') {
+                throw new LetterConflict('App.letters.reportClosed');
+            }
+
+            $now = date('Y-m-d H:i:s');
+            $this->saveUpdate($letter, $assignment, 'remark', $note, $file, $user);
+            (clone $table)->where(['id' => $assignment['id'], 'status !=' => 'completed'])->update(['status' => 'completed', 'completed_at' => $now, 'updated_at' => $now]);
+            $this->history($letter, $user, 'remarked');
+            service('notifications')->send('remark_added', (int) $letter['id'], [$assignment['assigned_by']], $user);
+
+            return ['status' => $this->statusOf((int) $letter['id'])];
         });
     }
 
@@ -322,7 +347,8 @@ class LetterWorkflow extends LetterChanges
 
             $officer = $this->db->table('users')->where([
                 'id' => $assignment['officer_id'], 'department_id' => $letter['department_id'], 'is_active' => 1,
-            ])->whereIn('role', [Role::Officer->value, Role::Viewer->value])->get()->getRowArray();
+                'role' => Role::Officer->value,
+            ])->get()->getRowArray();
 
             // Nobody could finish the letter again.
             if ($officer === null) {
@@ -356,10 +382,38 @@ class LetterWorkflow extends LetterChanges
 
     private function statusOf(int $letterId): string
     {
-        return self::letterStatus(array_column(
-            $this->db->table('letter_assignments')->select('status')->where('letter_id', $letterId)->get()->getResultArray(),
-            'status',
+        return self::letterStatus(array_column($this->openWork($letterId), 'status'));
+    }
+
+    /**
+     * @return list<array<string, mixed>> Unfinished assignments, without viewers who only give remarks
+     */
+    private function openWork(int $letterId): array
+    {
+        return array_values(array_filter(
+            model(LetterAssignmentModel::class)->forLetter($letterId),
+            static fn (array $a): bool => $a['status'] !== 'completed' && ! LetterAssignmentModel::isRemark($a),
         ));
+    }
+
+    /**
+     * @param array<string, mixed>           $letter
+     * @param array<string, mixed>           $assignment
+     * @param array<string, int|string>|null $file
+     * @param array<string, mixed>           $user
+     */
+    private function saveUpdate(array $letter, array $assignment, string $status, string $note, ?array $file, array $user): void
+    {
+        $now      = date('Y-m-d H:i:s');
+        $updateId = model(AssignmentUpdateModel::class)->insert([
+            'assignment_id' => $assignment['id'], 'user_id' => $user['id'], 'status' => $status, 'note' => $note, 'created_at' => $now,
+        ]);
+
+        if ($file !== null) {
+            model(AttachmentModel::class)->insert($file + [
+                'letter_id' => $letter['id'], 'assignment_update_id' => $updateId, 'uploaded_by' => (int) $user['id'], 'created_at' => $now,
+            ]);
+        }
     }
 
     /**

@@ -49,16 +49,20 @@ final class NotificationsTest extends LetterTestCase
         $this->act($this->officer, "incoming-letters/{$id}/delegate", ['officers' => [(string) $viewer['id']], 'instruction' => 'Help', 'due_date' => date('Y-m-d')]);
         $this->assertSame(['assigned'], $this->unread($viewer));
 
-        $this->act($viewer, "incoming-letters/{$id}/progress", ['status' => 'completed', 'progress_note' => 'Done']);
+        $this->act($viewer, "incoming-letters/{$id}/progress", ['progress_note' => 'My remark']);
+        $this->assertContains('remark_added', $this->unread($this->officer));
+        $second = $this->user('officer', $this->department);
+        $this->act($this->officer, "incoming-letters/{$id}/delegate", ['officers' => [(string) $second['id']], 'instruction' => 'Help', 'due_date' => date('Y-m-d')]);
+        $this->act($second, "incoming-letters/{$id}/progress", ['status' => 'completed', 'progress_note' => 'Done']);
         $this->assertContains('part_completed', $this->unread($this->officer));
         $this->assertSame([], $this->unread($this->admin));
         $this->act($this->officer, "incoming-letters/{$id}/progress", ['status' => 'completed', 'progress_note' => 'Done']);
         $this->assertSame([['letter_completed'], ['letter_completed']], [$this->unread($this->admin), $this->unread($this->head)]);
 
         $this->db->table('notifications')->truncate();
-        $assignment = $this->db->table('letter_assignments')->where('officer_id', $viewer['id'])->get()->getRowArray()['id'];
+        $assignment = $this->db->table('letter_assignments')->where('officer_id', $second['id'])->get()->getRowArray()['id'];
         $this->act($this->head, "incoming-letters/{$id}/reopen", ['assignment_id' => $assignment, 'reopen_reason' => 'More']);
-        $this->assertSame([['part_reopened'], ['part_reopened']], [$this->unread($viewer), $this->unread($this->officer)]);
+        $this->assertSame([['part_reopened'], ['part_reopened']], [$this->unread($second), $this->unread($this->officer)]);
     }
 
     public function testConfidentialLettersAreOnlyAnnouncedToThoseWhoMayOpenThem(): void
