@@ -52,7 +52,7 @@ if (! function_exists('status_badge')) {
 
 if (! function_exists('calendar_weeks')) {
     /**
-     * Weeks start on Monday. A null value is an empty cell.
+     * Weeks start on Sunday. A null value is an empty cell.
      *
      * @return list<list<int|null>>
      */
@@ -60,7 +60,7 @@ if (! function_exists('calendar_weeks')) {
     {
         $first = $date->modify('first day of this month');
         $cells = array_merge(
-            array_fill(0, (int) $first->format('N') - 1, null),
+            array_fill(0, (int) $first->format('w'), null),
             range(1, (int) $date->format('t')),
         );
 
