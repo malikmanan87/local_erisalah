@@ -58,6 +58,7 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Penghantaran, penerimaan dan penolakan antara jabatan (RBM-032)
 - [x] Tetapan jabatan: format nombor, nombor seterusnya, tempoh tindakan, dan ubah nombor surat (RBM-033)
 - [x] Tetapan sistem untuk Super Admin (RBM-034)
+- [x] Penugasan oleh pegawai kepada pegawai lain atau pemerhati, dan catatan pemerhati (RBM-035)
 - [ ] Balasan yang dipautkan kepada surat asal
 - [ ] Notifikasi dan peringatan
 - [ ] Carian penuh, laporan dan eksport

@@ -10,7 +10,7 @@ use CodeIgniter\HTTP\RedirectResponse;
 use Throwable;
 
 /**
- * What an officer reports about a letter assigned to them.
+ * What an officer or viewer reports about a letter assigned to them.
  */
 class LetterProgress extends BaseController
 {

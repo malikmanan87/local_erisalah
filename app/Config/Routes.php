@@ -38,7 +38,12 @@ $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_admin'
     $routes->post('(:num)/archive', 'IncomingLetters::archive/$1');
 });
 
-$routes->post('incoming-letters/(:num)/progress', 'LetterProgress::store/$1', ['filter' => ['auth', 'role:officer']]);
+// Both only for people the letter is assigned to; the controllers check this.
+$routes->post('incoming-letters/(:num)/progress', 'LetterProgress::store/$1', ['filter' => ['auth', 'role:officer,viewer']]);
+$routes->group('incoming-letters', ['filter' => ['auth', 'role:officer']], static function (RouteCollection $routes): void {
+    $routes->post('(:num)/delegate', 'LetterDelegations::store/$1');
+    $routes->post('(:num)/delegate/withdraw', 'LetterDelegations::withdraw/$1');
+});
 
 $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_head']], static function (RouteCollection $routes): void {
     $routes->post('(:num)/return', 'LetterReviews::returnToAdmin/$1');

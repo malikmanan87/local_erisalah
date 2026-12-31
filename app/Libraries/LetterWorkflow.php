@@ -17,6 +17,8 @@ use App\Models\LetterRecipientModel;
  */
 class LetterWorkflow extends LetterChanges
 {
+    private const OPEN_STATUSES = ['distributed', 'in_progress', 'awaiting_reply'];
+
     /**
      * The first time a head opens a new letter, its review starts. The version stays the same,
      * so an admin who is correcting the letter at that moment can still save.
@@ -125,6 +127,77 @@ class LetterWorkflow extends LetterChanges
     }
 
     /**
+     * An officer passes work on to colleagues. That is a start on their own part, which stays open
+     * until the colleagues are done.
+     *
+     * @param array<int, string>   $people Names by user id, already checked
+     * @param array<string, mixed> $user
+     */
+    public function delegate(int $id, array $people, string $instruction, string $dueDate, array $user): void
+    {
+        $this->change($id, null, self::OPEN_STATUSES, function (array $letter) use ($people, $instruction, $dueDate, $user): array {
+            $own = $this->db->table('letter_assignments')->where(['letter_id' => $letter['id'], 'officer_id' => $user['id']])->get()->getRowArray();
+
+            if ($own === null || $own['status'] === 'completed') {
+                throw new LetterConflict('App.letters.reportClosed');
+            }
+
+            if ($this->db->table('letter_assignments')->where('letter_id', $letter['id'])->whereIn('officer_id', array_keys($people))->countAllResults() > 0) {
+                throw new LetterConflict('App.letters.alreadyAssigned');
+            }
+
+            foreach (array_keys($people) as $personId) {
+                model(LetterAssignmentModel::class)->insert([
+                    'letter_id'   => $letter['id'],
+                    'parent_id'   => $own['id'],
+                    'officer_id'  => $personId,
+                    'assigned_by' => $user['id'],
+                    'instruction' => $instruction,
+                    'due_date'    => $dueDate,
+                    'status'      => 'assigned',
+                ]);
+            }
+
+            $this->db->table('letter_assignments')->where(['id' => $own['id'], 'status' => 'assigned'])
+                ->update(['status' => 'in_progress', 'updated_at' => date('Y-m-d H:i:s')]);
+            $this->history($letter, $user, 'delegated', $instruction, [
+                ['field' => 'people', 'old' => null, 'new' => implode(', ', $people)],
+                ['field' => 'due_date', 'old' => null, 'new' => $dueDate],
+            ]);
+
+            return ['status' => $this->statusOf((int) $letter['id'])];
+        });
+    }
+
+    /**
+     * Only by the officer who passed the work on, and only before the colleague has started.
+     *
+     * @param array<string, mixed> $user
+     */
+    public function withdrawDelegation(int $id, int $assignmentId, array $user): void
+    {
+        $this->change($id, null, self::OPEN_STATUSES, function (array $letter) use ($assignmentId, $user): array {
+            $assignment = $this->db->table('letter_assignments')->select('letter_assignments.*, users.name AS officer_name')
+                ->join('users', 'users.id = letter_assignments.officer_id')
+                ->where(['letter_assignments.id' => $assignmentId, 'letter_id' => $letter['id'], 'assigned_by' => $user['id'], 'parent_id !=' => null])
+                ->get()->getRowArray();
+
+            if ($assignment === null) {
+                throw new LetterConflict('App.letters.changedMeanwhile');
+            }
+
+            if ($assignment['status'] !== 'assigned') {
+                throw new LetterConflict('App.letters.colleagueStarted');
+            }
+
+            $this->db->table('letter_assignments')->where('id', $assignmentId)->delete();
+            $this->history($letter, $user, 'delegation_withdrawn', null, [['field' => 'people', 'old' => $assignment['officer_name'], 'new' => null]]);
+
+            return ['status' => $this->statusOf((int) $letter['id'])];
+        });
+    }
+
+    /**
      * Only possible while no officer has started. Who had the letter stays in the history.
      *
      * @param array<string, mixed> $user
@@ -165,7 +238,7 @@ class LetterWorkflow extends LetterChanges
     }
 
     /**
-     * An officer reports on their own assignment. The letter follows from all of them together.
+     * A person reports on their own assignment. The letter follows from all of them together.
      * Colleagues may report at the same time, so the version is not compared.
      *
      * @param array<string, int|string>|null $file From LetterFiles::store()
@@ -173,12 +246,16 @@ class LetterWorkflow extends LetterChanges
      */
     public function report(int $id, string $status, string $note, ?array $file, array $user): void
     {
-        $this->change($id, null, ['distributed', 'in_progress', 'awaiting_reply'], function (array $letter) use ($status, $note, $file, $user): array {
+        $this->change($id, null, self::OPEN_STATUSES, function (array $letter) use ($status, $note, $file, $user): array {
             $table      = $this->db->table('letter_assignments');
             $assignment = (clone $table)->where(['letter_id' => $letter['id'], 'officer_id' => $user['id']])->get()->getRowArray();
 
             if ($assignment === null || $assignment['status'] === 'completed') {
                 throw new LetterConflict('App.letters.reportClosed');
+            }
+
+            if ($status === 'completed' && (clone $table)->where(['parent_id' => $assignment['id'], 'status !=' => 'completed'])->countAllResults() > 0) {
+                throw new LetterConflict('App.letters.colleaguesOpen');
             }
 
             $now      = date('Y-m-d H:i:s');
@@ -199,14 +276,13 @@ class LetterWorkflow extends LetterChanges
                 ['field' => 'assignment_status', 'old' => $assignment['status'], 'new' => $status],
             ]);
 
-            $statuses = array_column($table->select('status')->where('letter_id', $letter['id'])->get()->getResultArray(), 'status');
-
-            return ['status' => self::letterStatus($statuses)];
+            return ['status' => $this->statusOf((int) $letter['id'])];
         });
     }
 
     /**
-     * The head gives a finished officer their part back, for example when it was closed by mistake.
+     * The head gives someone their finished part back, for example when it was closed by mistake.
+     * The officers who passed that work on are responsible for it, so their parts open again too.
      *
      * @param array<string, mixed> $user
      */
@@ -221,8 +297,8 @@ class LetterWorkflow extends LetterChanges
             }
 
             $officer = $this->db->table('users')->where([
-                'id' => $assignment['officer_id'], 'department_id' => $letter['department_id'], 'role' => Role::Officer->value, 'is_active' => 1,
-            ])->get()->getRowArray();
+                'id' => $assignment['officer_id'], 'department_id' => $letter['department_id'], 'is_active' => 1,
+            ])->whereIn('role', [Role::Officer->value, Role::Viewer->value])->get()->getRowArray();
 
             // Nobody could finish the letter again.
             if ($officer === null) {
@@ -230,10 +306,18 @@ class LetterWorkflow extends LetterChanges
             }
 
             $now = date('Y-m-d H:i:s');
-            $table->where('id', $assignmentId)->update(['status' => 'in_progress', 'completed_at' => null, 'updated_at' => $now]);
-            model(AssignmentUpdateModel::class)->insert([
-                'assignment_id' => $assignmentId, 'user_id' => $user['id'], 'status' => 'in_progress', 'note' => $reason, 'created_at' => $now,
-            ]);
+
+            do {
+                if ($assignment['status'] === 'completed') {
+                    (clone $table)->where('id', $assignment['id'])->update(['status' => 'in_progress', 'completed_at' => null, 'updated_at' => $now]);
+                    model(AssignmentUpdateModel::class)->insert([
+                        'assignment_id' => $assignment['id'], 'user_id' => $user['id'], 'status' => 'in_progress', 'note' => $reason, 'created_at' => $now,
+                    ]);
+                }
+
+                $assignment = $assignment['parent_id'] === null ? null : (clone $table)->where('id', $assignment['parent_id'])->get()->getRowArray();
+            } while ($assignment !== null);
+
             $this->history($letter, $user, 'reopened', $reason, [
                 ['field' => 'officers', 'old' => null, 'new' => $officer['name']],
                 ['field' => 'assignment_status', 'old' => 'completed', 'new' => 'in_progress'],
@@ -241,6 +325,14 @@ class LetterWorkflow extends LetterChanges
 
             return ['status' => 'in_progress'];
         });
+    }
+
+    private function statusOf(int $letterId): string
+    {
+        return self::letterStatus(array_column(
+            $this->db->table('letter_assignments')->select('status')->where('letter_id', $letterId)->get()->getResultArray(),
+            'status',
+        ));
     }
 
     /**

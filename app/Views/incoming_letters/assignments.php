@@ -1,4 +1,4 @@
-<?php $errorFor = (int) old('assignment_id', 0, false); // The officer whose reopen form was refused. ?>
+<?php $errorFor = (int) old('assignment_id', 0, false); // The person whose reopen form was refused. ?>
 <?php if ($assignments !== []): ?>
     <section class="card follow-up">
         <h2><?= lang('App.letters.assignedTo') ?></h2>
@@ -8,8 +8,19 @@
         </dl>
         <ul class="progress">
             <?php foreach ($assignments as $assignment): ?>
-                <li>
-                    <div class="badges"><strong><?= esc($assignment['officer_name']) ?></strong> <?= status_badge($assignment['status']) ?><?= $assignment['status'] === 'completed' ? '' : overdue_badge($assignment['due_date']) ?></div>
+                <li<?= $assignment['depth'] === 0 ? '' : ' class="passed-on" style="--depth: ' . min(3, $assignment['depth']) . '"' ?>>
+                    <div class="badges"><strong><?= esc($assignment['officer_name']) ?></strong><?php if ($assignment['officer_role'] === 'viewer'): ?> <small><?= lang('App.roles.viewer') ?></small><?php endif ?> <?= status_badge($assignment['status']) ?><?= $assignment['status'] === 'completed' ? '' : overdue_badge($assignment['due_date']) ?></div>
+                    <?php if ($assignment['depth'] > 0): ?>
+                        <p class="caption"><?= esc(lang('App.letters.passedOnBy', [$assignment['assigned_by_name'], format_date($assignment['due_date'])])) ?></p>
+                        <p><?= nl2br(esc($assignment['instruction'])) ?></p>
+                        <?php if ($canDelegate && $assignment['status'] === 'assigned' && (int) $assignment['assigned_by'] === (int) service('currentUser')->id()): ?>
+                            <form class="inline-form" method="post" action="<?= site_url("incoming-letters/{$letter['id']}/delegate/withdraw") ?>" data-confirm="<?= esc(lang('App.letters.confirmWithdrawDelegation'), 'attr') ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="assignment_id" value="<?= (int) $assignment['id'] ?>">
+                                <button class="link-button" type="submit"><?= lang('App.letters.recall') ?></button>
+                            </form>
+                        <?php endif ?>
+                    <?php endif ?>
                     <?php foreach ($updates[(int) $assignment['id']] ?? [] as $update): ?>
                         <div class="update">
                             <small><?= esc(format_date($update['created_at'])) ?> <?= esc(substr($update['created_at'], 11, 5)) ?>, <?= esc((int) $update['user_id'] === (int) $assignment['officer_id'] ? status_label($update['status']) : lang('App.letters.reopenedBy', [$update['author_name']])) ?></small>
@@ -52,10 +63,10 @@
                 <label class="short"><?= lang('App.common.status') ?> *
                     <select name="status" required>
                         <?php foreach (\App\Models\LetterAssignmentModel::REPORT_STATUSES as $option): ?>
-                            <option value="<?= $option ?>" <?= old('status', '', false) === $option ? 'selected' : '' ?>><?= esc(status_label($option)) ?></option>
+                            <option value="<?= $option ?>" <?= $option === 'completed' && $waitsFor !== [] ? 'disabled' : (old('status', '', false) === $option ? 'selected' : '') ?>><?= esc(status_label($option)) ?></option>
                         <?php endforeach ?>
                     </select>
-                    <small><?= lang('App.letters.completedHint') ?></small>
+                    <small><?= $waitsFor === [] ? lang('App.letters.completedHint') : esc(lang('App.letters.waitsFor', [implode(', ', $waitsFor)])) ?></small>
                 </label>
                 <label><?= lang('App.letters.notes') ?> *<textarea name="progress_note" rows="4" maxlength="2000" required><?= esc(old('progress_note', '', false)) ?></textarea></label>
                 <label><?= lang('App.letters.document') ?>

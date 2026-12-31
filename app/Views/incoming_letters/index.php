@@ -17,7 +17,7 @@ use App\Models\LetterModel;
             <?php endforeach ?>
         </select>
     </label>
-    <?php if (service('currentUser')->is(Role::Officer)): ?>
+    <?php if (service('currentUser')->is(Role::Officer, Role::Viewer)): ?>
         <label class="choice"><input type="checkbox" name="mine" value="1" <?= $mine ? 'checked' : '' ?>> <?= lang('App.letters.myTasks') ?></label>
     <?php endif ?>
     <button class="button button-primary" type="submit"><?= lang('App.common.filter') ?></button>

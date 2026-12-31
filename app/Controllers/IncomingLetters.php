@@ -33,7 +33,7 @@ class IncomingLetters extends BaseController
 
         $model   = model(LetterModel::class);
         $current = service('currentUser');
-        $mine    = $current->is(Role::Officer) && $this->queryText('mine') === '1';
+        $mine    = $current->is(Role::Officer, Role::Viewer) && $this->queryText('mine') === '1';
 
         if ($mine) {
             $model->assignedTo((int) $current->id());
@@ -213,6 +213,8 @@ class IncomingLetters extends BaseController
         $newer       = model(LetterModel::class)->select('id')->where('replaces_letter_id', $letter['id'])->first();
         $canReview   = $current->is(Role::DepartmentHead) && $letter['status'] === 'under_review';
 
+        $canDelegate = $own !== null && $own['status'] !== 'completed' && $current->is(Role::Officer);
+
         return view('incoming_letters/show', [
             'title'       => lang('App.letters.incoming.details'),
             'letter'      => $letter,
@@ -221,7 +223,14 @@ class IncomingLetters extends BaseController
             'oldFiles'    => $isStaff ? array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] !== null) : [],
             'assignments' => $assignments,
             'updates'     => $assignments === [] ? [] : model(AssignmentUpdateModel::class)->forLetter((int) $letter['id']),
-            'canReport'   => $own !== null && $own['status'] !== 'completed' && $current->is(Role::Officer),
+            'canReport'   => $own !== null && $own['status'] !== 'completed' && $current->is(Role::Officer, Role::Viewer),
+            'waitsFor'    => $own === null ? [] : array_column(array_filter($assignments, static fn (array $a): bool => $a['parent_id'] === $own['id'] && $a['status'] !== 'completed'), 'officer_name'),
+            'canDelegate' => $canDelegate,
+            'colleagues'  => $canDelegate ? array_filter(
+                model(UserModel::class)->activeStaff((int) $user['department_id'], [Role::Officer, Role::Viewer]),
+                static fn (array $person): bool => ! in_array($person['id'], array_column($assignments, 'officer_id'), true),
+            ) : [],
+            'lastDay'     => $canDelegate ? LetterAssignmentModel::lastDelegationDay($own) : '',
             'canArchive'  => $current->is(Role::DepartmentAdmin) && $letter['status'] === 'completed',
             'history'     => $isStaff ? model(LetterHistoryModel::class)->forLetter((int) $letter['id']) : [],
             'replacedBy'  => $newer === null ? null : model(LetterModel::class)->findIncoming((int) $newer['id'], $user),
@@ -232,9 +241,7 @@ class IncomingLetters extends BaseController
             'dueDate'     => $canReview ? date('Y-m-d', strtotime('+' . model(DepartmentSettingModel::class)->forDepartment((int) $user['department_id'])['due_days'] . ' days')) : '',
             'canRecall'   => $current->is(Role::DepartmentHead) && $letter['status'] === 'distributed',
             'canReopen'   => $current->is(Role::DepartmentHead) && in_array($letter['status'], LetterModel::REOPENABLE_STATUSES, true),
-            'officers'    => $canReview ? model(UserModel::class)
-                ->where(['department_id' => $user['department_id'], 'role' => Role::Officer->value, 'is_active' => 1])
-                ->orderBy('name')->findAll() : [],
+            'officers'    => $canReview ? model(UserModel::class)->activeStaff((int) $user['department_id'], [Role::Officer]) : [],
         ]);
     }
 

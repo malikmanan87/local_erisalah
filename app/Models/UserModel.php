@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use CodeIgniter\Model;
 
 class UserModel extends Model
@@ -52,6 +53,19 @@ class UserModel extends Model
             ->orWhere('departments.is_active', 1)
             ->groupEnd()
             ->first();
+    }
+
+    /**
+     * @param list<Role> $roles
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function activeStaff(int $departmentId, array $roles): array
+    {
+        return $this->where(['department_id' => $departmentId, 'is_active' => 1])
+            ->whereIn('role', array_column($roles, 'value'))
+            ->orderBy('name')
+            ->findAll();
     }
 
     public function withDepartment(): static

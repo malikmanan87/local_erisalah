@@ -445,9 +445,13 @@ final class IncomingLettersTest extends LetterTestCase
             $this->assertCount($files, $this->storedFiles());
         }
 
-        foreach ([$head, $this->admin, $this->user('viewer', $this->department)] as $user) {
+        foreach ([$head, $this->admin] as $user) {
             $this->report($id, $user, 'completed')->assertStatus(403);
         }
+
+        // Viewers may report, but only on a letter that was assigned to them.
+        $this->report($id, $this->user('viewer', $this->department), 'completed');
+        $this->assertSame(['conflict' => lang('App.letters.reportClosed')], session('errors'));
 
         $this->seeNumRecords(1, 'assignment_updates', []);
     }
@@ -562,6 +566,147 @@ final class IncomingLettersTest extends LetterTestCase
         $this->seeNumRecords(2, 'assignment_updates', []);
     }
 
+    public function testOfficerPassesWorkOnAndStaysResponsible(): void
+    {
+        [$id, $head, $officer, $viewer] = $this->delegationSetup(['confidentiality' => 'confidential']);
+        $second = $this->user('officer', $this->department);
+        $other  = $this->user('viewer', $this->department);
+
+        $this->delegate($id, $officer, [$second['id'], $viewer['id']])->assertRedirectTo(site_url('incoming-letters/' . $id));
+        $this->assertSame([], session('errors') ?? []);
+        $own = $this->assignmentOf($id, $officer);
+        $this->assertSame('in_progress', $own['status']);
+        $this->assertSame([$own['id'], 'assigned', $officer['id']], [$this->assignmentOf($id, $viewer)['parent_id'], $this->assignmentOf($id, $viewer)['status'], $this->assignmentOf($id, $viewer)['assigned_by']]);
+        $this->assertSame('in_progress', $this->letterStatus($id));
+
+        // The second officer passes part of it on again.
+        $this->delegate($id, $second, [$other['id']]);
+        $this->assertSame($this->assignmentOf($id, $second)['id'], $this->assignmentOf($id, $other)['parent_id']);
+
+        // Nobody finishes before the people they assigned.
+        foreach ([$officer, $second] as $user) {
+            $this->report($id, $user, 'completed');
+            $this->assertSame(['conflict' => lang('App.letters.colleaguesOpen')], session('errors'));
+        }
+
+        foreach ([$viewer, $other, $second] as $user) {
+            $this->report($id, $user, 'completed');
+            $this->assertSame('in_progress', $this->letterStatus($id));
+        }
+
+        $this->report($id, $officer, 'completed');
+        $this->assertSame('completed', $this->letterStatus($id));
+
+        $page = $this->actingAs($head)->get("incoming-letters/{$id}")->getBody();
+        $this->assertStringContainsString(esc(lang('App.letters.passedOnBy', [$second['name'], format_date(date('Y-m-d', strtotime('+3 days')))])), $page);
+        $this->assertStringContainsString(lang('App.history.delegated'), $page);
+    }
+
+    public function testViewerWorksOnlyOnAssignedLetters(): void
+    {
+        [$id, , $officer, $viewer] = $this->delegationSetup(['confidentiality' => 'confidential']);
+        $bystander = $this->user('viewer', $this->department);
+        $this->assertNull(model(LetterModel::class)->findIncoming($id, $viewer));
+        $this->delegate($id, $officer, [$viewer['id']]);
+
+        $page = $this->actingAs($viewer)->get("incoming-letters/{$id}");
+        $page->assertStatus(200);
+        $page->assertSee('Collect the figures');
+        $this->assertStringContainsString("incoming-letters/{$id}/progress", $page->getBody());
+        $this->assertStringNotContainsString("incoming-letters/{$id}/delegate", $page->getBody());
+        $this->assertStringContainsString(lang('App.letters.myTasks'), $this->actingAs($viewer)->get('/')->getBody());
+        $this->assertStringContainsString("incoming-letters/{$id}", $this->actingAs($viewer)->get('incoming-letters?mine=1')->getBody());
+        $this->assertStringNotContainsString("incoming-letters/{$id}", $this->actingAs($bystander)->get('incoming-letters')->getBody());
+
+        $this->report($id, $viewer, 'in_progress', 'Figures <b>attached</b>', TestLetterFiles::upload(self::PDF . '%figures', 'figures.pdf'));
+        $this->seeInDatabase('assignment_updates', ['user_id' => $viewer['id'], 'note' => 'Figures <b>attached</b>']);
+        $file = $this->db->table('attachments')->where('original_name', 'figures.pdf')->get()->getRowArray();
+        $this->actingAs($viewer)->get("incoming-letters/{$id}/attachments/{$file['id']}")->assertStatus(200);
+        $this->assertStringContainsString('Figures &lt;b&gt;attached&lt;/b&gt;', $this->actingAs($officer)->get("incoming-letters/{$id}")->getBody());
+
+        $this->delegate($id, $viewer, [$bystander['id']])->assertStatus(403);
+        $this->act($viewer, $id, 'delegate/withdraw', ['assignment_id' => '1'])->assertStatus(403);
+        $this->seeNumRecords(2, 'letter_assignments', []);
+    }
+
+    public function testInvalidDelegationsAreRefused(): void
+    {
+        [$id, $head, $officer, $viewer] = $this->delegationSetup();
+        $inactive = $this->user('viewer', $this->department);
+        $this->db->table('users')->where('id', $inactive['id'])->update(['is_active' => 0]);
+        $outsider = $this->user('viewer', $this->department('HR'));
+        $day      = static fn (int $days): string => date('Y-m-d', strtotime("{$days} days"));
+
+        foreach ([[[], [], 'officers'], [[$inactive['id']], [], 'officers'], [[$viewer['id'], $outsider['id']], [], 'officers'], [[$head['id']], [], 'officers'],
+            [[$viewer['id']], ['instruction' => ''], 'instruction'], [[$viewer['id']], ['due_date' => $day(-1)], 'due_date'], [[$viewer['id']], ['due_date' => $day(8)], 'due_date']] as [$people, $changes, $field]) {
+            $this->delegate($id, $officer, $people, $changes);
+            $this->assertSame([$field], array_keys(session('errors')));
+        }
+
+        // Someone who has the letter already, the officer included.
+        $this->delegate($id, $officer, [$officer['id']]);
+        $this->assertSame(['conflict' => lang('App.letters.alreadyAssigned')], session('errors'));
+        $this->delegate($id, $head, [$viewer['id']])->assertStatus(403);
+        $this->seeNumRecords(1, 'letter_assignments', []);
+
+        // The officer's own day, or today when that day has gone.
+        $this->db->table('letter_assignments')->update(['due_date' => $day(-2)]);
+        $this->delegate($id, $officer, [$viewer['id']], ['due_date' => $day(1)]);
+        $this->assertSame(['due_date' => lang('App.letters.dueDateTooLate')], session('errors'));
+        $this->delegate($id, $officer, [$viewer['id']], ['due_date' => $day(0)]);
+        $this->seeNumRecords(2, 'letter_assignments', []);
+
+        $this->expectException(PageNotFoundException::class);
+        $this->delegate($id, $this->user('officer', $this->department), [$viewer['id']]);
+    }
+
+    public function testDelegationIsTakenBackOnlyBeforeTheColleagueStarts(): void
+    {
+        [$id, $head, $officer, $viewer] = $this->delegationSetup();
+        $second = $this->user('officer', $this->department);
+        $this->delegate($id, $officer, [$second['id'], $viewer['id']]);
+        $withdraw = fn (array $user, array $person) => $this->act($user, $id, 'delegate/withdraw', ['assignment_id' => $this->assignmentOf($id, $person)['id']]);
+
+        // Not a colleague's assignment, nor the one the head gave.
+        foreach ([[$second, $viewer], [$officer, $officer]] as [$user, $person]) {
+            $withdraw($user, $person);
+            $this->assertSame(['conflict' => lang('App.letters.changedMeanwhile')], session('errors'));
+        }
+
+        $this->report($id, $viewer, 'in_progress');
+        $withdraw($officer, $viewer);
+        $this->assertSame(['conflict' => lang('App.letters.colleagueStarted')], session('errors'));
+
+        $withdraw($officer, $second);
+        $this->assertNull($this->assignmentOf($id, $second));
+        $this->assertSame('in_progress', $this->letterStatus($id));
+        $this->assertStringContainsString(lang('App.history.delegation_withdrawn'), $this->actingAs($head)->get("incoming-letters/{$id}")->getBody());
+
+        // Work was passed on, so the head cannot take the letter back unnoticed.
+        $this->act($head, $id, 'recall');
+        $this->assertArrayHasKey('conflict', session('errors'));
+        $this->seeNumRecords(2, 'letter_assignments', []);
+    }
+
+    public function testReopeningAViewersPartReopensTheOfficersAbove(): void
+    {
+        [$id, $head, $officer, $viewer] = $this->delegationSetup();
+        $second = $this->user('officer', $this->department);
+        $this->delegate($id, $officer, [$second['id']]);
+        $this->delegate($id, $second, [$viewer['id']]);
+
+        foreach ([$viewer, $second, $officer] as $user) {
+            $this->report($id, $user, 'completed');
+        }
+
+        $this->reopen($id, $head, $second, 'Figures are missing');
+        $this->assertSame(['in_progress', 'in_progress', 'completed'], array_map(fn (array $user): string => $this->assignmentOf($id, $user)['status'], [$officer, $second, $viewer]));
+        $this->reopen($id, $head, $viewer, 'Figures are missing');
+        $this->assertSame('in_progress', $this->assignmentOf($id, $viewer)['status']);
+        $this->seeNumRecords(3, 'assignment_updates', ['note' => 'Figures are missing']);
+        $this->assertSame('in_progress', $this->letterStatus($id));
+    }
+
     public function testOfficerSeesOwnTasksAndOverdueMark(): void
     {
         [$id, $head, $officer] = $this->reviewSetup(['subject' => 'Assigned letter']);
@@ -602,6 +747,47 @@ final class IncomingLettersTest extends LetterTestCase
         $assignment = $this->db->table('letter_assignments')->where(['letter_id' => $id, 'officer_id' => $officer['id']])->get()->getRowArray();
 
         return $this->act($user, $id, 'reopen', $changes + ['assignment_id' => $assignment['id'], 'reopen_reason' => $reason]);
+    }
+
+    /**
+     * @param array<string, string> $changes
+     *
+     * @return array{int, array<string, mixed>, array<string, mixed>, array<string, mixed>} Letter id, head, officer who has the letter and viewer
+     */
+    private function delegationSetup(array $changes = []): array
+    {
+        [$id, $head, $officer] = $this->reviewSetup($changes);
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$officer['id']]);
+
+        return [$id, $head, $officer, $this->user('viewer', $this->department)];
+    }
+
+    /**
+     * @param array<string, mixed>  $user
+     * @param list<int|string>      $people
+     * @param array<string, string> $changes
+     */
+    private function delegate(int $id, array $user, array $people, array $changes = []): TestResponse
+    {
+        return $this->act($user, $id, 'delegate', $changes + [
+            'officers' => array_map(strval(...), $people), 'instruction' => 'Collect the figures', 'due_date' => date('Y-m-d', strtotime('+3 days')),
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>|null
+     */
+    private function assignmentOf(int $id, array $user): ?array
+    {
+        return $this->db->table('letter_assignments')->where(['letter_id' => $id, 'officer_id' => $user['id']])->get()->getRowArray();
+    }
+
+    private function letterStatus(int $id): string
+    {
+        return $this->db->table('letters')->where('id', $id)->get()->getRowArray()['status'];
     }
 
     /**

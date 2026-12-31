@@ -48,5 +48,6 @@
 <?= $this->include('incoming_letters/review') ?>
 <?= $this->include('letters/attachments') ?>
 <?= $this->include('incoming_letters/assignments') ?>
+<?php if ($canDelegate): ?><?= $this->include('incoming_letters/delegate') ?><?php endif ?>
 <?= $this->include('letters/history') ?>
 <?= $this->endSection() ?>

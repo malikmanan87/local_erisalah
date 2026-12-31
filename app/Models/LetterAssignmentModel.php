@@ -7,7 +7,7 @@ use CodeIgniter\Model;
 class LetterAssignmentModel extends Model
 {
     /**
-     * What an officer can report. A new assignment starts as "assigned".
+     * What the person who has the work can report. A new assignment starts as "assigned".
      */
     public const REPORT_STATUSES = ['in_progress', 'awaiting_reply', 'completed'];
 
@@ -15,23 +15,56 @@ class LetterAssignmentModel extends Model
     protected $returnType    = 'array';
     protected $useTimestamps = true;
     protected $allowedFields = [
-        'letter_id', 'officer_id', 'assigned_by', 'instruction', 'due_date', 'status', 'completed_at',
+        'letter_id', 'parent_id', 'officer_id', 'assigned_by', 'instruction', 'due_date', 'status', 'completed_at',
     ];
 
     /**
+     * Work that is passed on is due no later than the officer's own part, or today when that day has gone.
+     *
+     * @param array<string, mixed> $own The officer's assignment
+     */
+    public static function lastDelegationDay(array $own): string
+    {
+        return max($own['due_date'], date('Y-m-d'));
+    }
+
+    /**
+     * Each assignment is followed by those passed on from it; "depth" is 0 for those of the head.
+     *
      * @return list<array<string, mixed>>
      */
     public function forLetter(int $letterId): array
     {
-        return $this->select('letter_assignments.*, users.name AS officer_name')
+        $rows = $this->select('letter_assignments.*, users.name AS officer_name, users.role AS officer_role, giver.name AS assigned_by_name')
             ->join('users', 'users.id = letter_assignments.officer_id')
+            ->join('users AS giver', 'giver.id = letter_assignments.assigned_by')
             ->where('letter_id', $letterId)
             ->orderBy('users.name')
             ->findAll();
+
+        return self::branch($rows, 0, 0);
     }
 
     /**
-     * An officer's unfinished work, nearest due date first.
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function branch(array $rows, int $parentId, int $depth): array
+    {
+        $branch = [];
+
+        foreach ($rows as $row) {
+            if ((int) $row['parent_id'] === $parentId) {
+                array_push($branch, $row + ['depth' => $depth], ...self::branch($rows, (int) $row['id'], $depth + 1));
+            }
+        }
+
+        return $branch;
+    }
+
+    /**
+     * A person's unfinished work, nearest due date first.
      *
      * @return list<array<string, mixed>>
      */

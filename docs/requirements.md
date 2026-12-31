@@ -11,8 +11,8 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 | Nama sistem | eRisalah |
 | Skop | Surat masuk dan surat keluar dibina sekali |
 | Pendaftaran surat masuk | Admin Jabatan sahaja; Super Admin tidak mendaftar surat |
-| Pemilihan pegawai | Ketua Jabatan sahaja |
-| Penerima tugasan | Boleh lebih daripada seorang; status dijejak bagi setiap pegawai |
+| Pemilihan penerima tugasan | Ketua Jabatan memilih pegawai; pegawai boleh menugaskan pegawai lain atau pemerhati jabatannya (bahagian 3.3) |
+| Penerima tugasan | Boleh lebih daripada seorang; status dijejak bagi setiap penerima |
 | Tahap kerahsiaan | Biasa dan Sulit |
 | Log masuk | Akaun khas eRisalah. Super Admin mencipta semua akaun; Admin Jabatan mencipta Pegawai dan Pemerhati jabatannya sahaja |
 | Notifikasi | Dalam sistem dahulu, e-mel kemudian |
@@ -36,12 +36,12 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 | Super Admin | `super_admin` | Urus jabatan, pengguna dan tetapan. Tidak membuka kandungan surat Sulit |
 | Admin Jabatan | `department_admin` | Urus Pegawai dan Pemerhati jabatannya; akaun Ketua dan Admin di bawah Super Admin sahaja. Daftar surat, terima surat antara jabatan, arkib rekod jabatan |
 | Ketua Jabatan | `department_head` | Semak, agih, luluskan surat keluar, pantau |
-| Pegawai | `officer` | Ambil tindakan ke atas surat yang ditugaskan, sediakan draf surat keluar |
-| Viewer | `viewer` | Lihat surat Biasa jabatannya sahaja |
+| Pegawai | `officer` | Ambil tindakan ke atas surat yang ditugaskan, tugaskan pula kepada pegawai lain atau pemerhati, sediakan draf surat keluar |
+| Viewer | `viewer` | Lihat surat Biasa jabatannya. Bagi surat yang ditugaskan kepadanya, termasuk Sulit: tulis catatan, lampirkan PDF dan tandakan bahagiannya selesai. Tidak boleh menugaskan orang lain |
 
 - Lebih daripada seorang boleh memegang peranan Ketua Jabatan dalam satu jabatan, untuk pegawai yang diberi kuasa atau pemangku *(cadangan)*.
 - Setiap jabatan hanya melihat rekodnya sendiri. Semakan ini dibuat di pelayan bagi setiap permintaan.
-- Surat Sulit hanya dilihat oleh pendaftar, Ketua Jabatan dan pegawai yang ditugaskan.
+- Surat Sulit hanya dilihat oleh pendaftar, Ketua Jabatan dan mereka yang ditugaskan.
 - Jabatan boleh menerima surat hanya jika ia aktif dan mempunyai sekurang-kurangnya seorang Admin dan seorang Ketua Jabatan *(cadangan)*.
 
 ## 3. Aliran surat masuk
@@ -49,8 +49,8 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 1. Admin mendaftar surat dan memuat naik PDF. Nombor pendaftaran dijana, contohnya `JTM/IN/2026/0001`.
 2. Ketua Jabatan menerima notifikasi dan menyemak surat.
 3. Ketua Jabatan memilih pegawai, memberi arahan dan menetapkan tarikh akhir, atau memulangkan surat kepada Admin dengan catatan.
-4. Pegawai mengemas kini tindakan, menulis catatan dan memuat naik dokumen.
-5. Surat selesai apabila semua pegawai yang ditugaskan selesai.
+4. Pegawai mengambil tindakan sendiri, atau menugaskan pegawai lain atau pemerhati. Setiap penerima menulis catatan dan memuat naik dokumen.
+5. Surat selesai apabila semua yang ditugaskan selesai.
 6. Admin mengarkibkan surat. Rekod surat tidak dipadam.
 
 | Status | Kod | Maksud |
@@ -89,14 +89,26 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 - Hanya satu surat aktif boleh memegang sesuatu nombor. Pangkalan data menguatkuasakannya.
 - Surat baharu dipautkan kepada surat yang dibatalkan.
 
-### 3.3 Tindakan pegawai dan arkib
+### 3.3 Tugasan, tindakan dan arkib
 
-- Setiap pegawai melaporkan bahagiannya sendiri: In progress, Awaiting reply atau Completed. Catatan wajib; satu PDF boleh dilampirkan.
-- Status surat mengikut semua pegawai: Completed jika semuanya selesai; Awaiting reply jika semua yang belum selesai sedang menunggu jawapan; selain itu In progress.
-- Selepas memilih Completed, pegawai tidak boleh melapor lagi, kecuali Ketua Jabatan membuka semula bahagiannya.
-- Ketua Jabatan boleh membuka semula bahagian seorang pegawai dengan sebab, selagi surat belum diarkibkan dan pegawai itu masih aktif dalam jabatan. Surat kembali kepada In progress; tarikh akhir tidak berubah.
-- Catatan dan dokumen pegawai hanya dilihat oleh Admin, Ketua Jabatan dan pegawai yang ditugaskan.
-- Surat ditanda Overdue apabila tarikh akhir telah lepas dan masih ada pegawai yang belum selesai.
+Penugasan oleh pegawai:
+
+- Pegawai yang memegang surat boleh menugaskan pegawai atau pemerhati aktif jabatannya, dengan arahan dan tarikh akhir. Penerima yang sudah memegang surat itu tidak boleh dipilih lagi.
+- Tarikh akhir tidak boleh melebihi tarikh akhir pegawai itu sendiri. Jika tarikhnya sudah lepas, hanya hari ini boleh dipilih.
+- Pegawai asal kekal bertanggungjawab. Bahagiannya bertukar kepada In progress, dan hanya boleh ditanda Completed selepas semua yang ditugaskannya selesai.
+- Pegawai kedua boleh menugaskan orang lain pula. Pemerhati tidak boleh.
+- Pegawai boleh menarik balik tugasan yang diberinya selagi penerima belum bertindak.
+- Rantaian tugasan dipaparkan kepada Admin, Ketua Jabatan dan semua yang ditugaskan.
+- Apabila Ketua membuka semula bahagian penerima, bahagian pegawai di atasnya turut dibuka semula.
+
+Laporan dan arkib:
+
+- Setiap penerima tugasan melaporkan bahagiannya sendiri: In progress, Awaiting reply atau Completed. Catatan wajib; satu PDF boleh dilampirkan.
+- Status surat mengikut semua penerima tugasan: Completed jika semuanya selesai; Awaiting reply jika semua yang belum selesai sedang menunggu jawapan; selain itu In progress.
+- Selepas memilih Completed, penerima tidak boleh melapor lagi, kecuali Ketua Jabatan membuka semula bahagiannya.
+- Ketua Jabatan boleh membuka semula bahagian seorang penerima dengan sebab, selagi surat belum diarkibkan dan penerima itu masih aktif dalam jabatan. Surat kembali kepada In progress; tarikh akhir tidak berubah.
+- Catatan dan dokumen tindakan hanya dilihat oleh Admin, Ketua Jabatan dan mereka yang ditugaskan.
+- Surat ditanda Overdue apabila tarikh akhir telah lepas dan masih ada penerima yang belum selesai.
 - Hanya Admin Jabatan boleh mengarkibkan surat, dan hanya selepas ia Completed.
 
 ### 3.4 Tetapan jabatan dan nombor surat
@@ -208,7 +220,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 | `department_settings` | Tetapan setiap jabatan | `department_id`, `incoming_format`, `outgoing_format`, `reference_format`, `number_digits`, `restart_yearly`, `due_days` |
 | `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, `running_no`, `number_base`, `number_year`, medan bahagian 6, `sent_date`, `sent_method`, `status`, `version`, `cancel_reason`, `replaces_letter_id`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
 | `letter_recipients` | Penerima surat keluar | `letter_id`, `department_id` atau `external_name`, `status`, `incoming_letter_id`, `reject_reason`, `handled_by`, `handled_at` |
-| `letter_assignments` | Tugasan setiap pegawai | `letter_id`, `officer_id`, `assigned_by`, `instruction`, `due_date`, `status`, `completed_at` |
+| `letter_assignments` | Tugasan setiap pegawai atau pemerhati | `letter_id`, `parent_id` (tugasan pegawai yang memberinya; kosong jika daripada Ketua), `officer_id` (penerima), `assigned_by`, `instruction`, `due_date`, `status`, `completed_at` |
 | `letter_history` | Sejarah perubahan surat | `letter_id`, `user_id`, `action`, `note`, `changes` |
 | `assignment_updates` | Catatan dan perubahan status | `assignment_id`, `user_id`, `note`, `status` |
 | `attachments` | Maklumat fail | `letter_id`, `assignment_update_id`, `original_name`, `stored_name`, `size`, `sha256`, `uploaded_by`, `replaced_at` |

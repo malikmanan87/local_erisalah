@@ -10,6 +10,7 @@ $labels = [
     'confidentiality' => 'App.letters.confidentiality',
     'attachment'      => 'App.letters.attachment',
     'officers'        => 'App.letters.officers',
+    'people'          => 'App.letters.people',
     'due_date'        => 'App.letters.dueDate',
     'assignment_status' => 'App.common.status',
     'registration_no' => 'App.letters.registrationNo',
@@ -41,7 +42,7 @@ $text   = static function (string $field, ?string $value) use ($groups): string 
                     <?php if ($entry['changes'] !== []): ?>
                         <ul>
                             <?php foreach ($entry['changes'] as $change): ?>
-                                <li><?= lang($labels[$change['field']]) ?>: <?php if ($change['old'] !== null): ?><del><?= esc($text($change['field'], $change['old'])) ?></del> → <?php endif ?><?= esc($text($change['field'], $change['new'])) ?></li>
+                                <li><?= lang($labels[$change['field']]) ?>: <?php if ($change['old'] !== null): ?><del><?= esc($text($change['field'], $change['old'])) ?></del> → <?php endif ?><?= $change['new'] === null ? '-' : esc($text($change['field'], $change['new'])) ?></li>
                             <?php endforeach ?>
                         </ul>
                     <?php endif ?>
