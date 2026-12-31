@@ -67,7 +67,7 @@ erisalah/
 | URL | huruf kecil, sengkang | `/incoming-letters` |
 ### 2.3 Pangkalan data
 
-- Nama pangkalan data: `erisalah`. Set aksara: `utf8mb4`, collation `utf8mb4_unicode_ci`.
+- Nama pangkalan data: `erisalah_db`. Untuk ujian automatik: `erisalah_db_test`. Set aksara: `utf8mb4`, collation `utf8mb4_unicode_ci`.
 - Semua perubahan struktur dibuat melalui migration, bukan terus dalam phpMyAdmin.
 - Migration yang telah dijalankan di pelayan lain tidak boleh diubah. Cipta migration baharu.
 - Setiap jadual utama mempunyai `id`, `created_at` dan `updated_at`. Tambah `deleted_at` jika rekod perlu boleh dipulihkan.
@@ -181,7 +181,7 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [x] Semak versi pangkalan data di Live (MySQL 8.0.46)
 - [ ] Semak sambungan PHP dan pelayan web di Live
 - [x] Pasang CodeIgniter 4.7.7 dalam folder `erisalah`
-- [x] Cipta pangkalan data `erisalah`
+- [x] Cipta pangkalan data `erisalah_db`
 - [x] Sediakan Git, `.gitignore` dan sambungan ke repo GitHub
 - [x] Sediakan `.env` (URL, pangkalan data, mod pembangunan)
 - [x] Pastikan halaman utama dan sambungan pangkalan data berfungsi
@@ -255,11 +255,19 @@ CI_ENVIRONMENT = development
 app.baseURL = 'http://localhost:8085/'
 
 database.default.hostname = 127.0.0.1
-database.default.database = erisalah
+database.default.database = erisalah_db
 database.default.username = root
 database.default.password =
 database.default.DBDriver = MySQLi
 database.default.port = 3307
+
+database.tests.hostname = 127.0.0.1
+database.tests.database = erisalah_db_test
+database.tests.username = root
+database.tests.password =
+database.tests.DBDriver = MySQLi
+database.tests.DBPrefix =
+database.tests.port = 3307
 ```
 
 Akaun `root` tanpa kata laluan hanya untuk komputer tempatan. MySQL ini hanya menerima sambungan dari komputer yang sama.
@@ -298,3 +306,4 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 | **RBM-016** | 2026-12-31 | Tukar antara muka sistem kepada Bahasa Inggeris | `app/Views`, `app/Controllers`, `app/Helpers`, `app/Libraries`, `public/assets/js/app.js`, `tests/feature`, `README.md` (2.2) | Menu, label, status, mesej dan data contoh dalam Bahasa Inggeris | **SELESAI (Localhost)** | `04fbc37`, `b4e6f7b` |
 | **RBM-017** | 2026-12-31 | Rekod keperluan sistem dan cadangan reka bentuk, termasuk komunikasi antara jabatan | `docs/requirements.md`, `README.md` | Skop, peranan, aliran surat dan jadual tersedia untuk pengesahan sebelum kod ditulis | **SELESAI (Localhost)** | `0ab63d9` |
 | **RBM-018** | 2026-12-31 | Kalendar bermula pada hari Ahad | `app/Helpers/display_helper.php`, `app/Views/partials/calendar.php`, `tests/unit/DisplayHelperTest.php` | Susunan hari Ahad hingga Sabtu pada dashboard | **SELESAI (Localhost)** | `363135f` |
+| **RBM-020** | 2026-12-31 | Tukar nama pangkalan data kepada `erisalah_db` | `.env` (luar Git), `README.md` | Pangkalan data lama masih kosong, jadi tiada data dipindahkan | **SELESAI (Localhost)** | Belum commit |
