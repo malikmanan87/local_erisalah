@@ -14,7 +14,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 | Pemilihan pegawai | Ketua Jabatan sahaja |
 | Penerima tugasan | Boleh lebih daripada seorang; status dijejak bagi setiap pegawai |
 | Tahap kerahsiaan | Biasa dan Sulit |
-| Log masuk | Akaun khas eRisalah, dicipta oleh Super Admin |
+| Log masuk | Akaun khas eRisalah. Super Admin mencipta semua akaun; Admin Jabatan mencipta Pegawai dan Pemerhati jabatannya sahaja |
 | Notifikasi | Dalam sistem dahulu, e-mel kemudian |
 | Pengguna | Seorang pengguna untuk satu jabatan sahaja |
 | Jabatan | Sedia untuk semua jabatan; jabatan mesti didaftarkan dahulu |
@@ -34,7 +34,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 | Peranan | Kod | Kebenaran |
 |---|---|---|
 | Super Admin | `super_admin` | Urus jabatan, pengguna dan tetapan. Tidak membuka kandungan surat Sulit |
-| Admin Jabatan | `department_admin` | Daftar surat, terima surat antara jabatan, arkib rekod jabatan |
+| Admin Jabatan | `department_admin` | Urus Pegawai dan Pemerhati jabatannya; akaun Ketua dan Admin di bawah Super Admin sahaja. Daftar surat, terima surat antara jabatan, arkib rekod jabatan |
 | Ketua Jabatan | `department_head` | Semak, agih, luluskan surat keluar, pantau |
 | Pegawai | `officer` | Ambil tindakan ke atas surat yang ditugaskan, sediakan draf surat keluar |
 | Viewer | `viewer` | Lihat surat Biasa jabatannya sahaja |

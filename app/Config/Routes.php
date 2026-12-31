@@ -38,15 +38,19 @@ $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_head']
     $routes->post('(:num)/declassify', 'LetterReviews::declassify/$1');
 });
 
-$routes->group('admin', ['filter' => ['auth', 'role:super_admin'], 'namespace' => 'App\Controllers\Admin'], static function (RouteCollection $routes): void {
-    foreach (['departments' => 'Departments', 'users' => 'Users'] as $path => $controller) {
-        $routes->get($path, "{$controller}::index");
-        $routes->post($path, "{$controller}::store");
-        $routes->get("{$path}/create", "{$controller}::create");
-        $routes->get("{$path}/(:num)/edit", "{$controller}::edit/$1");
-        $routes->post("{$path}/(:num)", "{$controller}::update/$1");
-        $routes->post("{$path}/(:num)/toggle", "{$controller}::toggle/$1");
-    }
+foreach (['departments' => 'super_admin', 'users' => 'super_admin,department_admin'] as $path => $roles) {
+    $routes->group("admin/{$path}", ['filter' => ['auth', "role:{$roles}"], 'namespace' => 'App\Controllers\Admin'], static function (RouteCollection $routes) use ($path): void {
+        $controller = ucfirst($path);
+        $routes->get('/', "{$controller}::index");
+        $routes->post('/', "{$controller}::store");
+        $routes->get('create', "{$controller}::create");
+        $routes->get('(:num)/edit', "{$controller}::edit/$1");
+        $routes->post('(:num)', "{$controller}::update/$1");
+        $routes->post('(:num)/toggle', "{$controller}::toggle/$1");
 
-    $routes->post('users/(:num)/reset-password', 'Users::resetPassword/$1');
-});
+        // Users::findOrFail() limits a department admin to officers and viewers of their department.
+        if ($path === 'users') {
+            $routes->post('(:num)/reset-password', 'Users::resetPassword/$1');
+        }
+    });
+}

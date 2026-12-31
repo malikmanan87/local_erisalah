@@ -9,7 +9,10 @@ $menu = [
 
 if (service('currentUser')->is(Role::SuperAdmin)) {
     $menu['admin/departments'] = ['building', lang('App.nav.departments'), lang('App.nav.departments')];
-    $menu['admin/users']       = ['users', lang('App.nav.users'), lang('App.nav.users')];
+}
+
+if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin)) {
+    $menu['admin/users'] = ['users', lang('App.nav.users'), lang('App.nav.users')];
 }
 ?>
 <aside class="sidebar" id="sidebar">

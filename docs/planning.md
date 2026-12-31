@@ -42,6 +42,7 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [x] Log masuk dan log keluar
 - [x] Filter log masuk dan peranan
 - [x] Pengurusan jabatan dan pengguna
+- [x] Admin Jabatan mengurus Pegawai dan Pemerhati jabatannya (RBM-026)
 
 ## Fasa 5: Modul utama
 Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-langkah-membina-setiap-modul).
@@ -49,7 +50,7 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Pendaftaran surat masuk, PDF, nombor pendaftaran dan audit
 - [x] Kemas kini, batal dan guna semula nombor surat masuk (RBM-024)
 - [x] Semakan, pemulangan dan pengagihan oleh Ketua Jabatan (RBM-024)
-- [ ] Tindakan pegawai
+- [ ] Tindakan pegawai (RBM-028)
 - [ ] Surat keluar, kelulusan dan had kemas kini
 - [ ] Penghantaran antara jabatan
 - [ ] Notifikasi dan peringatan

@@ -31,7 +31,7 @@
                     <tr>
                         <th><?= lang('App.users.name') ?></th>
                         <th><?= lang('App.users.role') ?></th>
-                        <th><?= lang('App.users.department') ?></th>
+                        <?php if ($showDepartment): ?><th><?= lang('App.users.department') ?></th><?php endif ?>
                         <th><?= lang('App.users.lastLogin') ?></th>
                         <th><?= lang('App.common.status') ?></th>
                         <th><?= lang('App.common.actions') ?></th>
@@ -43,11 +43,11 @@
                         <tr>
                             <td><?= esc($user['name']) ?><small class="sub"><?= esc($user['username']) ?></small></td>
                             <td><?= lang('App.roles.' . $user['role']) ?></td>
-                            <td><?= esc($user['department_code'] ?? '-') ?></td>
+                            <?php if ($showDepartment): ?><td><?= esc($user['department_code'] ?? '-') ?></td><?php endif ?>
                             <td><?= $user['last_login_at'] ? esc(format_date($user['last_login_at'])) : lang('App.users.never') ?></td>
                             <td><?= view('partials/active_badge', ['active' => (bool) $user['is_active']]) ?></td>
                             <td>
-                                <div class="row-actions">
+                                <?php if (! $user['can_manage']): ?>-<?php else: ?><div class="row-actions">
                                     <a href="<?= site_url("admin/users/{$user['id']}/edit") ?>"><?= lang('App.common.edit') ?></a>
                                     <?php if (! $isSelf): ?>
                                         <form method="post" action="<?= site_url("admin/users/{$user['id']}/reset-password") ?>" data-confirm="<?= esc(lang('App.users.confirmReset', [$user['name']]), 'attr') ?>">
@@ -59,7 +59,7 @@
                                             <button class="link-button" type="submit"><?= lang($user['is_active'] ? 'App.common.deactivate' : 'App.common.activate') ?></button>
                                         </form>
                                     <?php endif ?>
-                                </div>
+                                </div><?php endif ?>
                             </td>
                         </tr>
                     <?php endforeach ?>

@@ -19,9 +19,9 @@ $departmentId = (int) old('department_id', $user['department_id'] ?? 0, false);
                     <option value="<?= $option->value ?>" <?= $option->value === $role ? 'selected' : '' ?>><?= esc($option->label()) ?></option>
                 <?php endforeach ?>
             </select>
-            <?php if ($isSelf): ?><small><?= lang('App.users.ownRole') ?></small><?php endif ?>
+            <?php if ($isSelf): ?><small><?= lang('App.users.ownRole') ?></small><?php elseif ($departments === null): ?><small><?= lang('App.users.departmentRoles') ?></small><?php endif ?>
         </label>
-        <?php if (! $isSelf): ?>
+        <?php if (! $isSelf && $departments !== null): ?>
             <label><?= lang('App.users.department') ?>
                 <select name="department_id">
                     <option value=""><?= lang('App.letters.selectDepartment') ?></option>

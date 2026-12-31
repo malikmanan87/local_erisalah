@@ -10,12 +10,22 @@ use App\Models\UserModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 
+/**
+ * A super admin manages everyone. A department admin sees their own department, but only
+ * manages the roles below: whoever controls a head's account could read every confidential letter.
+ */
 class Users extends BaseController
 {
+    private const DEPARTMENT_ROLES = [Role::Officer, Role::Viewer];
+
     public function index(): string
     {
         $search = $this->queryText('q');
         $users  = model(UserModel::class)->withDepartment();
+
+        if (! $this->isSuperAdmin()) {
+            $users->where('users.department_id', $this->ownDepartmentId());
+        }
 
         if ($search !== '') {
             $users->groupStart()
@@ -30,8 +40,12 @@ class Users extends BaseController
         return view('admin/users/index', [
             'title'  => lang('App.users.title'),
             'search' => $search,
-            'users'  => $users->orderBy('users.name')->orderBy('users.id')->paginate(20),
+            'users'  => array_map(
+                fn (array $user): array => $user + ['can_manage' => $this->canManage($user)],
+                $users->orderBy('users.name')->orderBy('users.id')->paginate(20),
+            ),
             'pager'  => $users->pager,
+            'showDepartment' => $this->isSuperAdmin(),
         ]);
     }
 
@@ -98,8 +112,9 @@ class Users extends BaseController
             'title'       => $title,
             'user'        => $user,
             'isSelf'      => $user !== null && $this->isSelf($user),
-            'roles'       => Role::cases(),
-            'departments' => model(DepartmentModel::class)->selectable(
+            'roles'       => $this->assignableRoles(),
+            // A department admin's users always join the admin's own department.
+            'departments' => ! $this->isSuperAdmin() ? null : model(DepartmentModel::class)->selectable(
                 isset($user['department_id']) ? (int) $user['department_id'] : null,
             ),
         ]);
@@ -112,7 +127,11 @@ class Users extends BaseController
     {
         $model        = model(UserModel::class);
         $role         = $user !== null && $this->isSelf($user) ? $user['role'] : $this->postText('role');
-        $departmentId = $role === Role::SuperAdmin->value ? null : (int) $this->postText('department_id');
+        $departmentId = match (true) {
+            ! $this->isSuperAdmin()          => $this->ownDepartmentId(),
+            $role === Role::SuperAdmin->value => null,
+            default                          => (int) $this->postText('department_id'),
+        };
         $data         = [
             'name'          => $this->postText('name'),
             'username'      => mb_strtolower($this->postText('username')),
@@ -123,6 +142,10 @@ class Users extends BaseController
 
         $model->validate($data + ['id' => $user['id'] ?? null]);
         $errors = $model->errors();
+
+        if (! isset($errors['role']) && ! in_array(Role::from($role), $this->assignableRoles(), true)) {
+            $errors['role'] = lang('App.users.roleNotAllowed');
+        }
 
         if ($departmentId !== null) {
             $currentId = isset($user['department_id']) ? (int) $user['department_id'] : null;
@@ -159,17 +182,48 @@ class Users extends BaseController
         return (int) $user['id'] === service('currentUser')->id();
     }
 
+    private function isSuperAdmin(): bool
+    {
+        return service('currentUser')->is(Role::SuperAdmin);
+    }
+
+    private function ownDepartmentId(): int
+    {
+        return (int) service('currentUser')->get()['department_id'];
+    }
+
+    /**
+     * @return list<Role>
+     */
+    private function assignableRoles(): array
+    {
+        return $this->isSuperAdmin() ? Role::cases() : self::DEPARTMENT_ROLES;
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function canManage(array $user): bool
+    {
+        return $this->isSuperAdmin()
+            || ((int) $user['department_id'] === $this->ownDepartmentId() && in_array(Role::from($user['role']), self::DEPARTMENT_ROLES, true));
+    }
+
     private function toList(): RedirectResponse
     {
         return redirect()->to(site_url('admin/users'));
     }
 
     /**
+     * Users the current admin may not manage look the same as users that do not exist.
+     *
      * @return array<string, mixed>
      */
     private function findOrFail(string $id): array
     {
-        return model(UserModel::class)->find((int) $id) ?? throw PageNotFoundException::forPageNotFound();
+        $user = model(UserModel::class)->find((int) $id);
+
+        return $user !== null && $this->canManage($user) ? $user : throw PageNotFoundException::forPageNotFound();
     }
 
     /**
