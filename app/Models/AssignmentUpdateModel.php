@@ -15,7 +15,7 @@ class AssignmentUpdateModel extends Model
      */
     public function forLetter(int $letterId): array
     {
-        $rows = $this->select('assignment_updates.*, attachments.id AS attachment_id, attachments.original_name, users.name AS author_name')
+        $rows = $this->select('assignment_updates.*, attachments.id AS attachment_id, attachments.original_name, users.name AS author_name, users.role AS author_role')
             ->join('letter_assignments', 'letter_assignments.id = assignment_updates.assignment_id')
             ->join('users', 'users.id = assignment_updates.user_id')
             ->join('attachments', 'attachments.assignment_update_id = assignment_updates.id', 'left')

@@ -45,14 +45,42 @@ class LetterAssignmentModel extends Model
      */
     public function forLetter(int $letterId): array
     {
-        $rows = $this->select('letter_assignments.*, users.name AS officer_name, users.role AS officer_role, giver.name AS assigned_by_name')
+        $rows = $this->select('letter_assignments.*, users.name AS officer_name, users.role AS officer_role, users.is_active AS officer_active, users.department_id AS officer_department_id,
+                giver.name AS assigned_by_name, parent.officer_id AS parent_officer_id')
             ->join('users', 'users.id = letter_assignments.officer_id')
             ->join('users AS giver', 'giver.id = letter_assignments.assigned_by')
-            ->where('letter_id', $letterId)
+            ->join('letter_assignments AS parent', 'parent.id = letter_assignments.parent_id', 'left')
+            ->where('letter_assignments.letter_id', $letterId)
             ->orderBy('users.name')
             ->findAll();
 
         return self::branch($rows, 0, 0);
+    }
+
+    /**
+     * Who can take over a part: officers without the letter, and those who already help with this very part.
+     *
+     * @param list<array<string, mixed>> $assignments From forLetter()
+     * @param array<string, mixed>       $part        One of them
+     * @param list<array<string, mixed>> $officers    Active officers of the department
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function successors(array $assignments, array $part, array $officers): array
+    {
+        $beneath = [(int) $part['id'] => true];
+        $others  = [];
+
+        // Every part comes after the one it was passed on from.
+        foreach ($assignments as $assignment) {
+            if (isset($beneath[(int) $assignment['parent_id']])) {
+                $beneath[(int) $assignment['id']] = true;
+            } else {
+                $others[] = (int) $assignment['officer_id'];
+            }
+        }
+
+        return array_values(array_filter($officers, static fn (array $officer): bool => ! in_array((int) $officer['id'], $others, true)));
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Enums\Role;
 use App\Exceptions\LetterConflict;
+use App\Models\LetterAssignmentModel;
 use App\Models\LetterModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -56,6 +57,38 @@ class LetterReviews extends BaseController
 
         return $this->apply($id, 'App.letters.reopenedMessage', static fn (int $letterId, int $version, array $user) => service('letterWorkflow')
             ->reopen($letterId, $version, $assignment, $reason, $user));
+    }
+
+    public function transfer(string $id): RedirectResponse
+    {
+        $assignment = (int) $this->postText('assignment_id');
+        $officer    = (int) $this->postText('transfer_officer');
+        $dueDate    = $this->postText('transfer_due_date');
+        $reason     = $this->postText('transfer_reason');
+        $parts      = array_column(model(LetterAssignmentModel::class)->forLetter((int) $id), null, 'id');
+        $above      = $parts[$parts[$assignment]['parent_id'] ?? 0] ?? null;
+        $errors     = [];
+
+        if ($officer === 0) {
+            $errors['transfer_officer'] = lang('App.letters.chooseSuccessor');
+        }
+
+        if ($reason === '' || mb_strlen($reason) > 500) {
+            $errors['transfer_reason'] = lang('App.letters.reasonLength');
+        }
+
+        if (preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $dueDate, $d) !== 1 || ! checkdate((int) $d[2], (int) $d[3], (int) $d[1]) || $dueDate < date('Y-m-d')) {
+            $errors['transfer_due_date'] = lang('App.letters.dueDateInvalid');
+        } elseif ($above !== null && $dueDate > LetterAssignmentModel::lastDelegationDay($above)) {
+            $errors['transfer_due_date'] = lang('App.letters.dueDateAbove');
+        }
+
+        if ($errors !== []) {
+            return $this->back($id)->withInput()->with('errors', $errors);
+        }
+
+        return $this->apply($id, 'App.letters.transferredMessage', static fn (int $letterId, int $version, array $user) => service('letterWorkflow')
+            ->transfer($letterId, $version, $assignment, $officer, $dueDate, $reason, $user));
     }
 
     public function declassify(string $id): RedirectResponse

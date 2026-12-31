@@ -102,6 +102,14 @@ Penugasan oleh pegawai:
 - Rantaian tugasan dipaparkan kepada Admin, Ketua Jabatan dan semua yang ditugaskan.
 - Apabila Ketua membuka semula bahagian seorang pegawai, bahagian pegawai di atasnya turut dibuka semula.
 
+Pertukaran pegawai:
+
+- Ketua Jabatan boleh menukar pegawai bagi bahagian yang belum selesai, dengan sebab dan tarikh akhir. Contohnya apabila pegawai bercuti, berpindah atau akaunnya dinyahaktifkan.
+- Status, catatan, dokumen dan tugasan di bawah bahagian itu kekal dan diambil alih oleh pegawai baharu. Pegawai lama tidak lagi memegang surat itu.
+- Pegawai baharu mesti aktif dalam jabatan yang sama. Pegawai yang sudah memegang surat itu hanya boleh dipilih jika tugasannya berada di bawah bahagian yang ditukar; kedua-dua bahagian kemudian digabungkan.
+- Tarikh akhir bahagian yang diberi oleh pegawai lain tidak boleh melebihi tarikh akhir pegawai tersebut.
+- Bahagian pegawai yang tidak lagi aktif, bertukar peranan atau berpindah jabatan ditanda, dan Ketua diberitahu.
+
 Laporan dan arkib:
 
 - Setiap pegawai yang ditugaskan melaporkan bahagiannya sendiri: In progress, Awaiting reply atau Completed. Catatan wajib; satu PDF boleh dilampirkan.
@@ -210,9 +218,9 @@ Loceng memaparkan bilangan notifikasi yang belum dibaca. Bilangan dikemas kini a
 
 | Penerima | Diberitahu apabila |
 |---|---|
-| Ketua Jabatan | Surat masuk menunggu semakan; surat keluar menunggu kelulusan; tindakan surat jabatan lewat; semua tindakan selesai |
+| Ketua Jabatan | Surat masuk menunggu semakan; surat keluar menunggu kelulusan; tindakan surat jabatan lewat; pegawai tidak lagi boleh bertindak; semua tindakan selesai |
 | Admin Jabatan | Surat dipulangkan; surat daripada jabatan lain menunggu diterima; surat ditolak oleh jabatan penerima; semua tindakan selesai |
-| Pegawai dan pemerhati | Surat ditugaskan; bahagian pegawai dibuka semula; tugasan hampir tarikh akhir atau lewat |
+| Pegawai dan pemerhati | Surat ditugaskan; bahagian pegawai dibuka semula atau diserahkan kepada orang lain; tugasan hampir tarikh akhir atau lewat |
 | Pegawai yang menugaskan | Pegawai yang ditugaskannya selesai; pemerhati memberi remark |
 | Penyedia surat keluar | Surat diluluskan, dipulangkan atau ditolak; balasan sampai |
 

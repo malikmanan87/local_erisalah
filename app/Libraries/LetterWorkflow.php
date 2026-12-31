@@ -10,6 +10,7 @@ use App\Models\LetterAssignmentModel;
 use App\Models\LetterHistoryModel;
 use App\Models\LetterModel;
 use App\Models\LetterRecipientModel;
+use App\Models\UserModel;
 
 /**
  * Every change to an incoming letter after it is registered. Controllers check who may act;
@@ -191,7 +192,8 @@ class LetterWorkflow extends LetterChanges
         $this->change($id, null, self::OPEN_STATUSES, function (array $letter) use ($assignmentId, $user): array {
             $assignment = $this->db->table('letter_assignments')->select('letter_assignments.*, users.name AS officer_name')
                 ->join('users', 'users.id = letter_assignments.officer_id')
-                ->where(['letter_assignments.id' => $assignmentId, 'letter_id' => $letter['id'], 'assigned_by' => $user['id'], 'parent_id !=' => null])
+                ->join('letter_assignments AS parent', 'parent.id = letter_assignments.parent_id')
+                ->where(['letter_assignments.id' => $assignmentId, 'letter_assignments.letter_id' => $letter['id'], 'parent.officer_id' => $user['id']])
                 ->get()->getRowArray();
 
             if ($assignment === null) {
@@ -202,6 +204,8 @@ class LetterWorkflow extends LetterChanges
                 throw new LetterConflict('App.letters.colleagueStarted');
             }
 
+            // A part nobody has started can only have notes about being transferred.
+            $this->db->table('assignment_updates')->where('assignment_id', $assignmentId)->delete();
             $this->db->table('letter_assignments')->where('id', $assignmentId)->delete();
             $this->history($letter, $user, 'delegation_withdrawn', null, [['field' => 'people', 'old' => $assignment['officer_name'], 'new' => null]]);
             service('notifications')->withdraw((int) $letter['id'], [$assignment['officer_id']]);
@@ -224,7 +228,9 @@ class LetterWorkflow extends LetterChanges
                 throw new LetterConflict('App.letters.officerStarted');
             }
 
-            service('notifications')->withdraw((int) $letter['id'], array_column((clone $assignments)->select('officer_id')->where('letter_id', $letter['id'])->get()->getResultArray(), 'officer_id'));
+            $parts = (clone $assignments)->select('id, officer_id')->where('letter_id', $letter['id'])->get()->getResultArray();
+            service('notifications')->withdraw((int) $letter['id'], array_column($parts, 'officer_id'));
+            $this->db->table('assignment_updates')->whereIn('assignment_id', array_column($parts, 'id'))->delete();
             $assignments->where('letter_id', $letter['id'])->delete();
             $this->history($letter, $user, 'recalled');
 
@@ -288,7 +294,7 @@ class LetterWorkflow extends LetterChanges
             ]);
 
             if ($status === 'completed' && $assignment['parent_id'] !== null) {
-                service('notifications')->send('part_completed', (int) $letter['id'], [$assignment['assigned_by']], $user);
+                service('notifications')->send('part_completed', (int) $letter['id'], [$this->holderOf((int) $assignment['parent_id'])], $user);
             }
 
             $letterStatus = $this->statusOf((int) $letter['id']);
@@ -323,7 +329,7 @@ class LetterWorkflow extends LetterChanges
             $this->saveUpdate($letter, $assignment, 'remark', $note, $file, $user);
             (clone $table)->where(['id' => $assignment['id'], 'status !=' => 'completed'])->update(['status' => 'completed', 'completed_at' => $now, 'updated_at' => $now]);
             $this->history($letter, $user, 'remarked');
-            service('notifications')->send('remark_added', (int) $letter['id'], [$assignment['assigned_by']], $user);
+            service('notifications')->send('remark_added', (int) $letter['id'], [$asked['officer_id']], $user);
 
             return ['status' => $this->statusOf((int) $letter['id'])];
         });
@@ -378,6 +384,60 @@ class LetterWorkflow extends LetterChanges
 
             return ['status' => 'in_progress'];
         });
+    }
+
+    /**
+     * The head hands an unfinished part to another officer, with everything noted and passed on so far.
+     *
+     * @param array<string, mixed> $user
+     */
+    public function transfer(int $id, int $version, int $assignmentId, int $officerId, string $dueDate, string $reason, array $user): void
+    {
+        $this->change($id, $version, self::OPEN_STATUSES, function (array $letter) use ($assignmentId, $officerId, $dueDate, $reason, $user): array {
+            $assignments = array_column(model(LetterAssignmentModel::class)->forLetter((int) $letter['id']), null, 'id');
+            $part        = $assignments[$assignmentId] ?? null;
+
+            if ($part === null || $part['status'] === 'completed' || LetterAssignmentModel::isRemark($part)) {
+                throw new LetterConflict('App.letters.changedMeanwhile');
+            }
+
+            $officers  = model(UserModel::class)->activeStaff((int) $letter['department_id'], [Role::Officer]);
+            $successor = array_column(LetterAssignmentModel::successors(array_values($assignments), $part, $officers), 'name', 'id')[$officerId] ?? null;
+
+            if ($successor === null || $officerId === (int) $part['officer_id']) {
+                throw new LetterConflict('App.letters.alreadyAssigned');
+            }
+
+            $table = $this->db->table('letter_assignments');
+            $now   = date('Y-m-d H:i:s');
+            $held  = array_column($assignments, 'id', 'officer_id')[$officerId] ?? null;
+
+            // Someone who already helped has one part from now on; their notes and helpers move along.
+            if ($held !== null) {
+                (clone $table)->where('parent_id', $held)->update(['parent_id' => $assignmentId]);
+                $this->db->table('assignment_updates')->where('assignment_id', $held)->update(['assignment_id' => $assignmentId]);
+                (clone $table)->where('id', $held)->delete();
+            }
+
+            (clone $table)->where('id', $assignmentId)->update(['officer_id' => $officerId, 'due_date' => $dueDate, 'updated_at' => $now]);
+            $this->saveUpdate($letter, $part, 'transferred', $reason, null, $user);
+            $this->history($letter, $user, 'transferred', $reason, [
+                ['field' => 'officers', 'old' => $part['officer_name'], 'new' => $successor],
+                ...($dueDate === $part['due_date'] ? [] : [['field' => 'due_date', 'old' => $part['due_date'], 'new' => $dueDate]]),
+            ]);
+            service('notifications')->withdraw((int) $letter['id'], [$part['officer_id']]);
+            service('notifications')->settle('holder_unavailable', (int) $letter['id'], (int) $letter['department_id']);
+            service('notifications')->send('assigned', (int) $letter['id'], [$officerId], $user);
+            service('notifications')->send('transferred_away', (int) $letter['id'], [$part['officer_id']], $user);
+
+            // Nobody has started on a distributed letter, so the head can still take it back.
+            return ['status' => $letter['status'] === 'distributed' ? 'distributed' : $this->statusOf((int) $letter['id'])];
+        });
+    }
+
+    private function holderOf(int $assignmentId): int
+    {
+        return (int) $this->db->table('letter_assignments')->select('officer_id')->where('id', $assignmentId)->get()->getRowArray()['officer_id'];
     }
 
     private function statusOf(int $letterId): string

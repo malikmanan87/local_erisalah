@@ -11,13 +11,18 @@
                 <?php
                 $isRemark = \App\Models\LetterAssignmentModel::isRemark($assignment);
                 $given    = isset($updates[(int) $assignment['id']]);
+                $open     = $assignment['status'] !== 'completed' && ! $isRemark;
+                $stuck    = $open && (! $assignment['officer_active'] || $assignment['officer_role'] !== 'officer' || $assignment['officer_department_id'] !== $letter['department_id']);
                 ?>
                 <li<?= $assignment['depth'] === 0 ? '' : ' class="passed-on" style="--depth: ' . min(3, $assignment['depth']) . '"' ?>>
-                    <div class="badges"><strong><?= esc($assignment['officer_name']) ?></strong><?php if ($assignment['officer_role'] === 'viewer'): ?> <small><?= lang('App.roles.viewer') ?></small><?php endif ?> <?= $isRemark ? '<span class="badge ' . ($given ? 'badge-green' : 'badge-gray') . '">' . lang('App.letters.' . ($given ? 'remarkGiven' : ($assignment['status'] === 'completed' ? 'remarkNone' : 'remarkWaiting'))) . '</span>' : status_badge($assignment['status']) ?><?= $assignment['status'] === 'completed' ? '' : overdue_badge($assignment['due_date']) ?></div>
+                    <div class="badges"><strong><?= esc($assignment['officer_name']) ?></strong><?php if ($assignment['officer_role'] === 'viewer'): ?> <small><?= lang('App.roles.viewer') ?></small><?php endif ?> <?= $isRemark ? '<span class="badge ' . ($given ? 'badge-green' : 'badge-gray') . '">' . lang('App.letters.' . ($given ? 'remarkGiven' : ($assignment['status'] === 'completed' ? 'remarkNone' : 'remarkWaiting'))) . '</span>' : status_badge($assignment['status']) ?><?= $assignment['status'] === 'completed' ? '' : overdue_badge($assignment['due_date']) ?><?php if ($stuck): ?><span class="badge badge-red"><?= lang('App.letters.holderUnavailable') ?></span><?php endif ?></div>
+                    <?php if ($assignment['depth'] === 0 && $assignment['due_date'] !== $assignments[0]['due_date']): ?>
+                        <p class="caption"><?= lang('App.letters.dueDate') ?>: <?= esc(format_date($assignment['due_date'])) ?></p>
+                    <?php endif ?>
                     <?php if ($assignment['depth'] > 0): ?>
                         <p class="caption"><?= esc(lang('App.letters.passedOnBy', [$assignment['assigned_by_name'], format_date($assignment['due_date'])])) ?></p>
                         <p><?= nl2br(esc($assignment['instruction'])) ?></p>
-                        <?php if ($canDelegate && $assignment['status'] === 'assigned' && (int) $assignment['assigned_by'] === (int) service('currentUser')->id()): ?>
+                        <?php if ($canDelegate && $assignment['status'] === 'assigned' && (int) $assignment['parent_officer_id'] === (int) service('currentUser')->id()): ?>
                             <form class="inline-form" method="post" action="<?= site_url("incoming-letters/{$letter['id']}/delegate/withdraw") ?>" data-confirm="<?= esc(lang('App.letters.confirmWithdrawDelegation'), 'attr') ?>">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="assignment_id" value="<?= (int) $assignment['id'] ?>">
@@ -27,13 +32,21 @@
                     <?php endif ?>
                     <?php foreach ($updates[(int) $assignment['id']] ?? [] as $update): ?>
                         <div class="update">
-                            <small><?= esc(format_date($update['created_at'])) ?> <?= esc(substr($update['created_at'], 11, 5)) ?>, <?= esc((int) $update['user_id'] === (int) $assignment['officer_id'] ? ($update['status'] === 'remark' ? lang('App.letters.remark') : status_label($update['status'])) : lang('App.letters.reopenedBy', [$update['author_name']])) ?></small>
+                            <small><?= esc(format_date($update['created_at'])) ?> <?= esc(substr($update['created_at'], 11, 5)) ?>, <?= esc(match (true) {
+                                $update['status'] === 'transferred'             => lang('App.letters.transferredBy', [$update['author_name']]),
+                                $update['author_role'] === 'department_head'    => lang('App.letters.reopenedBy', [$update['author_name']]),
+                                // Written by whoever had this part before it was transferred.
+                                $update['user_id'] !== $assignment['officer_id'] => $update['author_name'] . ', ' . status_label($update['status']),
+                                $update['status'] === 'remark'                  => lang('App.letters.remark'),
+                                default                                         => status_label($update['status']),
+                            }) ?></small>
                             <p><?= nl2br(esc($update['note'])) ?></p>
                             <?php if ($update['attachment_id'] !== null): ?>
                                 <a href="<?= site_url("incoming-letters/{$letter['id']}/attachments/{$update['attachment_id']}") ?>" target="_blank" rel="noopener"><?= esc($update['original_name']) ?></a>
                             <?php endif ?>
                         </div>
                     <?php endforeach ?>
+                    <?php if ($canTransfer && $open): ?><?= view('incoming_letters/transfer', ['assignment' => $assignment, 'assignments' => $assignments, 'officers' => $officers, 'letter' => $letter, 'errorFor' => $errorFor, 'stuck' => $stuck]) ?><?php endif ?>
                     <?php if ($canReopen && ! $isRemark && $assignment['status'] === 'completed'): ?>
                         <details class="inline-form" <?= $errorFor === (int) $assignment['id'] ? 'open' : '' ?>>
                             <summary><?= lang('App.letters.reopen') ?></summary>

@@ -81,6 +81,7 @@ class Users extends BaseController
         $active = ! $user['is_active'];
         model(UserModel::class)->update($user['id'], ['is_active' => (int) $active]);
         $this->audit($active ? 'user_activated' : 'user_deactivated', (int) $user['id']);
+        service('notifications')->reportUnavailable((int) $user['id'], service('currentUser')->get());
 
         return $this->toList()->with('message', lang($active ? 'App.common.activated' : 'App.common.deactivated', [$user['name']]));
     }
@@ -163,6 +164,7 @@ class Users extends BaseController
         if ($user !== null) {
             $model->update($user['id'], $data + ['id' => $user['id']]);
             $this->audit('user_updated', (int) $user['id'], $data);
+            service('notifications')->reportUnavailable((int) $user['id'], service('currentUser')->get());
 
             return $this->toList()->with('message', lang('App.common.saved', [$data['name']]));
         }

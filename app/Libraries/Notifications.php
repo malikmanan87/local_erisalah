@@ -89,6 +89,28 @@ class Notifications
     }
 
     /**
+     * Tells the heads which letters are stuck because this person can no longer finish their part.
+     *
+     * @param array<string, mixed> $actor
+     */
+    public function reportUnavailable(int $userId, array $actor): void
+    {
+        $letters = $this->db->table('letter_assignments a')->select('a.letter_id')
+            ->join('users u', 'u.id = a.officer_id')
+            ->join('letters l', 'l.id = a.letter_id')
+            ->where(['a.officer_id' => $userId, 'a.status !=' => 'completed'])
+            ->where("(u.is_active = 0 OR u.department_id IS NULL OR u.department_id <> l.department_id OR u.role <> 'officer')")
+            // Nobody waits for viewers who only give remarks.
+            ->where("NOT (u.role = 'viewer' AND a.parent_id IS NOT NULL)")
+            ->where("NOT EXISTS (SELECT 1 FROM notifications n WHERE n.letter_id = l.id AND n.type = 'holder_unavailable' AND n.read_at IS NULL)")
+            ->get()->getResultArray();
+
+        foreach ($letters as $letter) {
+            $this->send('holder_unavailable', (int) $letter['letter_id'], [Role::DepartmentHead], $actor);
+        }
+    }
+
+    /**
      * Made when the user comes in, so no scheduled task is needed. Each reminder is made once per due date.
      *
      * @param array<string, mixed> $user

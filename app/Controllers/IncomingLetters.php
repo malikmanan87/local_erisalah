@@ -219,6 +219,8 @@ class IncomingLetters extends BaseController
         $openIds     = array_column(array_filter($assignments, static fn (array $a): bool => $a['status'] !== 'completed'), 'id');
         $canDelegate = $own !== null && $own['status'] !== 'completed' && $current->is(Role::Officer);
 
+        $canTransfer = $current->is(Role::DepartmentHead) && in_array($letter['status'], ['distributed', 'in_progress', 'awaiting_reply'], true);
+
         return view('incoming_letters/show', [
             'title'       => lang('App.letters.incoming.details'),
             'letter'      => $letter,
@@ -248,7 +250,8 @@ class IncomingLetters extends BaseController
             'dueDate'     => $canReview ? date('Y-m-d', strtotime('+' . model(DepartmentSettingModel::class)->forDepartment((int) $user['department_id'])['due_days'] . ' days')) : '',
             'canRecall'   => $current->is(Role::DepartmentHead) && $letter['status'] === 'distributed',
             'canReopen'   => $current->is(Role::DepartmentHead) && in_array($letter['status'], LetterModel::REOPENABLE_STATUSES, true),
-            'officers'    => $canReview ? model(UserModel::class)->activeStaff((int) $user['department_id'], [Role::Officer]) : [],
+            'canTransfer' => $canTransfer,
+            'officers'    => $canReview || $canTransfer ? model(UserModel::class)->activeStaff((int) $user['department_id'], [Role::Officer]) : [],
         ]);
     }
 
