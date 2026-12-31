@@ -19,10 +19,12 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('notifications/read', 'Notifications::readAll');
 
     $routes->get('incoming-letters', 'IncomingLetters::index');
+    $routes->get('incoming-letters/export', 'LetterExports::incoming');
     $routes->get('incoming-letters/(:num)', 'IncomingLetters::show/$1');
     $routes->get('incoming-letters/(:num)/attachments/(:num)', 'IncomingLetters::attachment/$1/$2');
 
     $routes->get('outgoing-letters', 'OutgoingLetters::index');
+    $routes->get('outgoing-letters/export', 'LetterExports::outgoing');
     $routes->get('outgoing-letters/(:num)', 'OutgoingLetters::show/$1');
     $routes->get('outgoing-letters/(:num)/attachments/(:num)', 'OutgoingLetters::attachment/$1/$2');
 });
@@ -72,6 +74,11 @@ $routes->group('outgoing-letters', ['filter' => ['auth', 'role:department_admin,
 });
 
 $routes->post('outgoing-letters/(:num)/number', 'LetterRenumbering::outgoing/$1', ['filter' => ['auth', 'role:department_admin,department_head']]);
+
+$routes->group('reports', ['filter' => ['auth', 'role:super_admin,department_admin,department_head']], static function (RouteCollection $routes): void {
+    $routes->get('/', 'Reports::index');
+    $routes->get('export', 'Reports::export');
+});
 
 $routes->group('settings', ['filter' => ['auth', 'role:department_admin']], static function (RouteCollection $routes): void {
     $routes->get('/', 'Settings::index');

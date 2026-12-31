@@ -45,6 +45,11 @@ if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin)) {
                 </div>
             <?php endif ?>
         <?php endforeach ?>
+        <?php if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin, Role::DepartmentHead)): ?>
+            <a class="nav-item <?= $path === 'reports' ? 'active' : '' ?>" href="<?= site_url('reports') ?>" title="<?= esc(lang('App.reports.title'), 'attr') ?>">
+                <span class="menu-icon"><?= icon('report') ?></span><span class="label"><?= lang('App.reports.title') ?></span>
+            </a>
+        <?php endif ?>
         <?php if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin)): ?>
             <?php $settingsPath = service('currentUser')->is(Role::SuperAdmin) ? 'admin/settings' : 'settings'; ?>
             <a class="nav-item <?= $path === $settingsPath ? 'active' : '' ?>" href="<?= site_url($settingsPath) ?>" title="<?= esc(lang('App.nav.settings'), 'attr') ?>">

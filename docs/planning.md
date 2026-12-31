@@ -1,6 +1,6 @@
 # Pelan pembangunan eRisalah
 
-**Status semasa:** Fasa 5. Surat masuk, surat keluar dan penghantaran dan balasan antara jabatan, dan tetapan siap di localhost; notifikasi juga siap; seterusnya carian penuh, laporan dan eksport.
+**Status semasa:** Fasa 5. Surat masuk, surat keluar dan penghantaran dan balasan antara jabatan, dan tetapan siap di localhost; notifikasi, carian, laporan dan eksport juga siap; seterusnya kod QR, sandaran berkala dan e-mel.
 
 Peraturan pembangunan: [README.md](../README.md). Keperluan sistem: [requirements.md](requirements.md).
 
@@ -14,7 +14,7 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [x] Pasang PHP 8.4, MySQL 8.0.46 dan Composer secara berasingan daripada XAMPP
 - [x] Semak versi PHP di Live (8.4.25)
 - [x] Semak versi pangkalan data di Live (MySQL 8.0.46)
-- [ ] Semak sambungan PHP dan pelayan web di Live
+- [ ] Semak sambungan PHP (termasuk `zip` untuk eksport Excel) dan pelayan web di Live
 - [x] Pasang CodeIgniter 4.7.7 dalam folder `erisalah`
 - [x] Cipta pangkalan data `erisalah_db`
 - [x] Sediakan Git, `.gitignore` dan sambungan ke repo GitHub
@@ -64,7 +64,8 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Pemerhati hanya memberi remark, tanpa mengubah status (RBM-038)
 - [x] Tukar pegawai bagi tugasan yang belum selesai (RBM-039)
 - [x] PDF dipaparkan dalam tetingkap di halaman yang sama (RBM-040)
-- [ ] Carian penuh, laporan dan eksport
+- [x] Carian penuh, laporan dan eksport ke Excel (RBM-041)
+- [ ] Kod QR, sandaran berkala dan e-mel
 
 ## Fasa 6: Ujian dan pelancaran
 - [ ] Uji semua fungsi dan peranan

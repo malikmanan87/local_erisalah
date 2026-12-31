@@ -68,6 +68,19 @@ class UserModel extends Model
             ->findAll();
     }
 
+    /**
+     * Also people who no longer use the system, because their letters are still there.
+     *
+     * @param list<Role> $roles
+     *
+     * @return array<int, string>
+     */
+    public function staffNames(int $departmentId, array $roles): array
+    {
+        return array_column($this->select('id, name')->where('department_id', $departmentId)
+            ->whereIn('role', array_column($roles, 'value'))->orderBy('name')->findAll(), 'name', 'id');
+    }
+
     public function withDepartment(): static
     {
         return $this->select('users.*, departments.name AS department_name, departments.code AS department_code')

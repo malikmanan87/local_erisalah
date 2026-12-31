@@ -21,40 +21,22 @@ use Throwable;
 
 class IncomingLetters extends BaseController
 {
+    use ReadsLetterFilters;
     use SendsLetterPdf;
 
     public function index(): string
     {
-        $search = $this->queryText('q');
-        $status = $this->queryText('status');
-
-        if (! in_array($status, LetterModel::INCOMING_STATUSES, true)) {
-            $status = '';
-        }
-
+        $filters = $this->letterFilters('incoming');
         $model   = model(LetterModel::class);
-        $current = service('currentUser');
-        $mine    = $current->is(Role::Officer, Role::Viewer) && $this->queryText('mine') === '1';
-
-        if ($mine) {
-            $model->assignedTo((int) $current->id());
-        }
-
-        $letters = $model->withDepartment()->incomingFor($current->get())
-            ->matching($search, $status)
-            ->orderBy('letters.id', 'DESC')
-            ->paginate(20);
+        $letters = $this->filteredLetters($model, 'incoming', $filters['values'])->orderBy('letters.id', 'DESC')->paginate(20);
 
         return view('incoming_letters/index', [
             'title'   => lang('App.letters.incoming.plural'),
             'letters' => $letters,
             'pager'   => $model->pager,
-            'search'  => $search,
-            'status'  => $status,
-            'mine'    => $mine,
+            'filters' => $filters,
         ]);
     }
-
     public function create(): string
     {
         return $this->form(null);

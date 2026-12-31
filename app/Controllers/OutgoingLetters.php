@@ -19,41 +19,24 @@ use Throwable;
 
 class OutgoingLetters extends OutgoingLetterController
 {
+    use ReadsLetterFilters;
     use SendsLetterPdf;
 
     private const MAX_EXTERNAL = 20;
 
     public function index(): string
     {
-        $search  = $this->queryText('q');
-        $status  = $this->queryText('status');
-        $current = service('currentUser');
-        $mine    = $current->is(Role::Officer) && $this->queryText('mine') === '1';
+        $filters = $this->letterFilters('outgoing');
         $model   = model(LetterModel::class);
-
-        if (! in_array($status, LetterModel::OUTGOING_STATUSES, true)) {
-            $status = '';
-        }
-
-        if ($mine) {
-            $model->where('letters.created_by', (int) $current->id());
-        }
-
-        $letters = $model->withRecipients()->outgoingFor($current->get())
-            ->matchingOutgoing($search, $status)
-            ->orderBy('letters.id', 'DESC')
-            ->paginate(20);
+        $letters = $this->filteredLetters($model, 'outgoing', $filters['values'])->orderBy('letters.id', 'DESC')->paginate(20);
 
         return view('outgoing_letters/index', [
             'title'   => lang('App.letters.outgoing.plural'),
             'letters' => $letters,
             'pager'   => $model->pager,
-            'search'  => $search,
-            'status'  => $status,
-            'mine'    => $mine,
+            'filters' => $filters,
         ]);
     }
-
     public function create(): string
     {
         $id = $this->queryText('reply_to');

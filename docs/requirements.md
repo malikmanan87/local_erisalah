@@ -231,6 +231,15 @@ Loceng memaparkan bilangan notifikasi yang belum dibaca. Bilangan dikemas kini a
 - Membuka surat menandakan notifikasinya sudah dibaca. Jika tugas sudah diselesaikan oleh orang lain, notifikasinya turut ditanda dibaca.
 - Notifikasi dipadam apabila tugasan ditarik balik.
 
+### 5.3 Carian, laporan dan eksport
+
+- Senarai surat ditapis mengikut carian, status, julat tarikh, kategori dan keutamaan. Surat masuk juga boleh ditapis mengikut surat yang lewat. Julat tarikh menggunakan tarikh terima bagi surat masuk dan tarikh surat bagi surat keluar.
+- Admin dan Ketua Jabatan boleh menapis mengikut orang yang ditugaskan atau penyedia. Pegawai dan pemerhati hanya boleh menapis surat mereka sendiri, kerana mereka tidak melihat tugasan orang lain. Super Admin menapis mengikut jabatan.
+- Senarai boleh dieksport ke Excel (`.xlsx`) dengan tapisan yang sama, maksimum 5,000 surat setiap fail. Nama pegawai hanya disertakan untuk Admin dan Ketua Jabatan.
+- Laporan disediakan untuk Admin Jabatan, Ketua Jabatan dan Super Admin: bilangan surat mengikut bulan dan status bagi satu tahun, dan surat yang lewat sekarang bersama orang yang ditunggu. Laporan juga boleh dieksport.
+- Senarai, laporan dan eksport hanya mengandungi surat yang boleh dibuka oleh pengguna itu. Oleh itu jumlah Admin tidak termasuk surat Sulit yang tidak didaftarkannya.
+- Setiap eksport direkod dalam `audit_logs` dengan bilangan surat. Teks dalam fail tidak boleh berjalan sebagai formula.
+
 ## 6. Medan surat masuk
 
 | Medan | Lajur | Wajib |
@@ -279,7 +288,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 4. Surat keluar dan kelulusan. **Siap di localhost.**
 5. Penghantaran, penerimaan dan balasan antara jabatan. **Siap di localhost.**
 6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat. **Siap di localhost.**
-7. Carian penuh, dashboard mengikut peranan, laporan dan eksport.
+7. Carian penuh, dashboard mengikut peranan, laporan dan eksport. **Siap di localhost.**
 8. Kod QR, sandaran berkala dan e-mel.
 
 Sandaran dan e-mel peringatan memerlukan tugas berjadual (cron) di Live.

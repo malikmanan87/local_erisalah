@@ -304,7 +304,98 @@ class LetterModel extends Model
             ->join('departments', 'departments.id = letters.department_id');
     }
 
-    public function matching(string $search, string $status): static
+    /**
+     * @param array<string, string> $filters From ReadsLetterFilters; an empty value means "any"
+     */
+    public function filterIncoming(array $filters): static
+    {
+        if ($filters['person'] !== '') {
+            $this->assignedTo((int) $filters['person']);
+        }
+
+        if ($filters['overdue'] !== '') {
+            $this->overdue();
+        }
+
+        return $this->matching($filters['q'])->filterBy($filters, 'received_date');
+    }
+
+    /**
+     * @param array<string, string> $filters From ReadsLetterFilters; an empty value means "any"
+     */
+    public function filterOutgoing(array $filters): static
+    {
+        if ($filters['person'] !== '') {
+            $this->where('letters.created_by', (int) $filters['person']);
+        }
+
+        return $this->matchingOutgoing($filters['q'])->filterBy($filters, 'letter_date');
+    }
+
+    /**
+     * Letters with work that should have been finished before today.
+     */
+    public function overdue(): static
+    {
+        return $this->whereIn('letters.id', static fn (BaseBuilder $late) => $late
+            ->select('letter_id')->from('letter_assignments')->where('status !=', 'completed')->where('due_date <', date('Y-m-d')));
+    }
+
+    /**
+     * An empty id means every department the user may see.
+     */
+    public function inDepartment(string $id): static
+    {
+        return $id === '' ? $this : $this->where('letters.department_id', (int) $id);
+    }
+
+    /**
+     * Names of the people who have the letter, or only of those who are late.
+     */
+    public function withOfficers(bool $lateOnly = false): static
+    {
+        $late = $lateOnly ? "AND a.status <> 'completed' AND a.due_date < " . $this->db->escape(date('Y-m-d')) : '';
+
+        return $this->select("(SELECT GROUP_CONCAT(u.name ORDER BY u.name SEPARATOR ', ') FROM letter_assignments a
+                JOIN users u ON u.id = a.officer_id WHERE a.letter_id = letters.id {$late}) AS officers", false);
+    }
+
+    public function withCreator(): static
+    {
+        return $this->select('creator.name AS created_by_name')->join('users AS creator', 'creator.id = letters.created_by');
+    }
+
+    /**
+     * MySQL cuts joined names off after 1,024 bytes, which is only good enough for lists on a page.
+     */
+    public function withLongLists(): static
+    {
+        $this->db->query('SET SESSION group_concat_max_len = 100000');
+
+        return $this;
+    }
+
+    /**
+     * @param array<string, string> $filters
+     */
+    private function filterBy(array $filters, string $dateColumn): static
+    {
+        foreach (['status' => 'status', 'category' => 'category', 'priority' => 'priority', 'department' => 'department_id'] as $name => $column) {
+            if ($filters[$name] !== '') {
+                $this->where("letters.{$column}", $filters[$name]);
+            }
+        }
+
+        foreach (['from' => '>=', 'to' => '<='] as $name => $operator) {
+            if ($filters[$name] !== '') {
+                $this->where("letters.{$dateColumn} {$operator}", $filters[$name]);
+            }
+        }
+
+        return $this;
+    }
+
+    private function matching(string $search): static
     {
         if ($search !== '') {
             $this->groupStart()
@@ -315,10 +406,10 @@ class LetterModel extends Model
                 ->groupEnd();
         }
 
-        return $status === '' ? $this : $this->where('letters.status', $status);
+        return $this;
     }
 
-    public function matchingOutgoing(string $search, string $status): static
+    private function matchingOutgoing(string $search): static
     {
         if ($search !== '') {
             $this->groupStart()
@@ -333,7 +424,7 @@ class LetterModel extends Model
                 ->groupEnd();
         }
 
-        return $status === '' ? $this : $this->where('letters.status', $status);
+        return $this;
     }
 
     public function assignedTo(int $officerId): static
@@ -407,6 +498,37 @@ class LetterModel extends Model
             ->where('letters.received_date <=', $to);
 
         return array_combine(self::INCOMING_STATUSES, $this->countBy($rows, 'status', self::INCOMING_STATUSES));
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, int> Every status the user can see, by date of the letter
+     */
+    public function outgoingStatusTotals(array $user, string $from, string $to): array
+    {
+        $statuses = $user['role'] === Role::SuperAdmin->value ? self::OUTGOING_RELEASED : self::OUTGOING_STATUSES;
+        $rows     = $this->outgoingFor($user)
+            ->select('letters.status AS status, COUNT(*) AS total', false)
+            ->where('letters.letter_date >=', $from)
+            ->where('letters.letter_date <=', $to);
+
+        return array_combine($statuses, $this->countBy($rows, 'status', $statuses));
+    }
+
+    /**
+     * The year of the oldest letter the user may see.
+     *
+     * @param array<string, mixed> $user
+     */
+    public function firstYear(array $user): ?int
+    {
+        $dates = array_filter([
+            $this->incomingFor($user)->selectMin('letters.received_date', 'first_date')->first()['first_date'] ?? null,
+            $this->outgoingFor($user)->selectMin('letters.letter_date', 'first_date')->first()['first_date'] ?? null,
+        ]);
+
+        return $dates === [] ? null : (int) min($dates);
     }
 
     /**

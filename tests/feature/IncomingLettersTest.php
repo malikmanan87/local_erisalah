@@ -887,13 +887,13 @@ final class IncomingLettersTest extends LetterTestCase
         $body = $this->actingAs($officer)->get('incoming-letters', ['mine' => '1'])->response()->getBody();
         $this->assertStringContainsString('Assigned letter', $body);
         $this->assertStringNotContainsString('Somebody else', $body);
-        $this->assertStringNotContainsString('Overdue', $body);
+        $this->assertStringNotContainsString('Overdue</span>', $body);
 
         $this->db->table('letter_assignments')->update(['due_date' => '2026-01-02'], ['letter_id' => $id]);
         $this->actingAs($officer)->get('/')->assertSee('Overdue');
-        $this->actingAs($head)->get('incoming-letters')->assertSee('Overdue');
+        $this->assertStringContainsString('Overdue</span>', $this->actingAs($head)->get('incoming-letters')->response()->getBody());
         $this->report($id, $officer, 'completed');
-        $this->actingAs($head)->get('incoming-letters')->assertDontSee('Overdue');
+        $this->assertStringNotContainsString('Overdue</span>', $this->actingAs($head)->get('incoming-letters')->response()->getBody());
         $this->actingAs($officer)->get('/')->assertSee('No letters are waiting for action.');
     }
 
