@@ -42,6 +42,9 @@
             <div><dt><?= lang('App.letters.numberReused') ?></dt><dd><a href="<?= site_url('incoming-letters/' . $replaces['id']) ?>"><?= lang('App.letters.cancelledLetter') ?></a></dd></div>
         <?php endif ?>
     </dl>
+    <?php if ($canReply): ?>
+        <div class="form-actions"><a class="button button-primary" href="<?= site_url('outgoing-letters/create?reply_to=' . $letter['id']) ?>"><?= lang('App.letters.reply') ?></a></div>
+    <?php endif ?>
     <?= $this->include('incoming_letters/admin_actions') ?>
     <?php if ($canRenumber): ?><?= $this->include('letters/number_form') ?><?php endif ?>
 </section>
@@ -49,5 +52,6 @@
 <?= $this->include('letters/attachments') ?>
 <?= $this->include('incoming_letters/assignments') ?>
 <?php if ($canDelegate): ?><?= $this->include('incoming_letters/delegate') ?><?php endif ?>
+<?= $this->include('letters/thread') ?>
 <?= $this->include('letters/history') ?>
 <?= $this->endSection() ?>

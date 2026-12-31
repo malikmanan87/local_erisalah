@@ -19,11 +19,13 @@ class OutgoingWorkflow extends LetterChanges
      * @param array<string, mixed>                                           $user
      * @param bool                                                           $automaticReference The user kept the suggested reference number
      *
+     * @param int|null                                                       $replyTo Incoming letter this one answers
+     *
      * @return int The new letter's id
      */
-    public function draft(array $fields, array $recipients, array $file, array $user, bool $automaticReference = false): int
+    public function draft(array $fields, array $recipients, array $file, array $user, bool $automaticReference = false, ?int $replyTo = null): int
     {
-        return $this->transaction(function () use ($fields, $recipients, $file, $user, $automaticReference): int {
+        return $this->transaction(function () use ($fields, $recipients, $file, $user, $automaticReference, $replyTo): int {
             if ($automaticReference) {
                 // Someone else may have taken the suggested number since the form was opened.
                 $fields['reference_no'] = service('letterNumbers')->next((int) $user['department_id'], 'reference')['text'];
@@ -33,6 +35,7 @@ class OutgoingWorkflow extends LetterChanges
             $this->db->table('letters')->insert($fields + [
                 'department_id' => (int) $user['department_id'],
                 'direction'     => 'outgoing',
+                'reply_to_letter_id' => $replyTo,
                 'status'        => 'draft',
                 'created_by'    => (int) $user['id'],
                 'created_at'    => $now,

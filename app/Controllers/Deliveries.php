@@ -44,6 +44,7 @@ class Deliveries extends BaseController
             'title'      => lang('App.letters.deliveryDetails'),
             'delivery'   => $delivery,
             'attachment' => $this->attachmentOf($delivery),
+            'answered'   => model(LetterRecipientModel::class)->answeredLetter((int) $delivery['letter_id'], $this->departmentId()),
             'reusable'   => model(LetterModel::class)->reusableNumbers($user, 'incoming'),
         ]);
     }

@@ -1,12 +1,12 @@
 <?php
 use App\Models\LetterModel;
 
-$value   = static fn (string $name, string $default = ''): string => esc((string) old($name, $letter[$name] ?? $default, false), 'attr');
-$options = static function (string $name, array $choices, string $labels, string $default = '') use ($letter): string {
+$value   = static fn (string $name, string $default = ''): string => esc((string) old($name, $letter[$name] ?? $defaults[$name] ?? $default, false), 'attr');
+$options = static function (string $name, array $choices, string $labels, string $default = '') use ($letter, $defaults): string {
     $html = '';
 
     foreach ($choices as $choice) {
-        $html .= '<option value="' . $choice . '"' . (old($name, $letter[$name] ?? $default, false) === $choice ? ' selected' : '') . '>'
+        $html .= '<option value="' . $choice . '"' . (old($name, $letter[$name] ?? $defaults[$name] ?? $default, false) === $choice ? ' selected' : '') . '>'
             . esc(lang("App.{$labels}.{$choice}")) . '</option>';
     }
 
@@ -26,7 +26,11 @@ $action   = 'outgoing-letters' . ($letter === null ? '' : '/' . $letter['id']);
 <form class="card form" method="post" action="<?= site_url($action) ?>" enctype="multipart/form-data" data-submit-once>
     <?= csrf_field() ?>
     <?php if ($letter !== null): ?><input type="hidden" name="version" value="<?= (int) $letter['version'] ?>"><?php endif ?>
+    <?php if ($answered !== null): ?><input type="hidden" name="reply_to" value="<?= (int) $answered['id'] ?>"><?php endif ?>
     <h2><?= lang('App.letters.information') ?></h2>
+    <?php if ($answered !== null): ?>
+        <p class="caption"><?= lang('App.letters.replyTo') ?>: <a href="<?= site_url('incoming-letters/' . $answered['id']) ?>"><?= esc($answered['registration_no']) ?></a>, <?= esc($answered['subject']) ?></p>
+    <?php endif ?>
     <p class="caption"><?= lang('App.common.required') ?> <?= $numbered ? '' : lang('App.letters.outgoing.numberNote') ?></p>
     <div class="field-grid">
         <?php if ($numbered): ?>
@@ -57,8 +61,8 @@ $action   = 'outgoing-letters' . ($letter === null ? '' : '/' . $letter['id']);
             <select name="priority" required><?= $options('priority', LetterModel::PRIORITIES, 'priorities', 'normal') ?></select>
         </label>
         <label><?= lang('App.letters.confidentiality') ?> *
-            <select name="confidentiality" required><?= $options('confidentiality', LetterModel::CONFIDENTIALITIES, 'confidentialities', 'normal') ?></select>
-            <small><?= lang('App.letters.outgoing.confidentialHint') ?></small>
+            <select name="confidentiality" required><?= $options('confidentiality', $levels, 'confidentialities', 'normal') ?></select>
+            <small><?= lang(count($levels) === 1 ? 'App.letters.replyConfidential' : 'App.letters.outgoing.confidentialHint') ?></small>
         </label>
         <label><?= lang($letter === null ? 'App.letters.attachment' : 'App.letters.newAttachment') ?><?= $letter === null ? ' *' : '' ?>
             <input type="file" name="attachment" accept="application/pdf,.pdf" <?= $letter === null ? 'required' : '' ?> data-max-bytes="<?= $maxMb * 1024 * 1024 ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge', [$maxMb]), 'attr') ?>">
@@ -67,7 +71,7 @@ $action   = 'outgoing-letters' . ($letter === null ? '' : '/' . $letter['id']);
     </div>
     <div class="form-actions">
         <button class="button button-primary" type="submit"><?= lang($letter === null ? 'App.letters.saveDraft' : 'App.common.save') ?></button>
-        <a class="quiet-link" href="<?= site_url($action) ?>"><?= lang('App.common.cancel') ?></a>
+        <a class="quiet-link" href="<?= site_url($answered === null ? $action : 'incoming-letters/' . $answered['id']) ?>"><?= lang('App.common.cancel') ?></a>
     </div>
 </form>
 <?= $this->endSection() ?>

@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\LetterModel;
 use App\Models\LetterRecipientModel;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\TestResponse;
 use Tests\Support\LetterTestCase;
 use Tests\Support\TestLetterFiles;
@@ -13,6 +15,7 @@ use Tests\Support\TestLetterFiles;
 final class DeliveriesTest extends LetterTestCase
 {
     private int $hr;
+    private TestResponse $replyResult;
 
     /**
      * @var array<string, mixed>
@@ -178,6 +181,205 @@ final class DeliveriesTest extends LetterTestCase
         $this->assertCount(1, $this->storedFiles());
         $this->seeNumRecords(1, 'letters', []);
         $this->assertCount(1, model(LetterRecipientModel::class)->pendingFor($this->hr));
+    }
+
+    public function testBothDepartmentsFollowTheConversation(): void
+    {
+        $first   = $this->approved(['subject' => 'Staff list']);
+        $this->send($first);
+        $officer = $this->user('officer', $this->hr);
+        $asked   = $this->receive($this->hrAdmin, $this->hr);
+        $this->assertNull($this->row($asked)['reply_to_letter_id']);
+        $this->distribute($asked, [$officer]);
+
+        $this->assertStringContainsString("outgoing-letters/create?reply_to={$asked}", $this->page($officer, "incoming-letters/{$asked}"));
+        $form = $this->page($officer, "outgoing-letters/create?reply_to={$asked}");
+        $this->assertStringContainsString('value="Staff&#x20;list"', $form);
+        $this->assertMatchesRegularExpression('/value="' . $this->department . '" checked/', $form);
+
+        $reply = $this->reply($officer, $asked, $this->department);
+        $this->assertSame((string) $asked, (string) $this->row($reply)['reply_to_letter_id']);
+        $this->release($reply, $officer, $this->hrHead);
+
+        // JTM gets the reply linked to the letter it sent first.
+        $delivery = model(LetterRecipientModel::class)->pendingFor($this->department)[0];
+        $this->assertStringContainsString($this->row($first)['registration_no'], $this->page($this->admin, "incoming-letters/deliveries/{$delivery['id']}"));
+        $answer = $this->receive($this->admin, $this->department);
+        $this->assertSame((string) $first, (string) $this->row($answer)['reply_to_letter_id']);
+
+        // JTM answers again, and HR gets that linked to its own reply.
+        $this->actingAs($this->head)->get("incoming-letters/{$answer}");
+        $this->distribute($answer, [$this->user('officer', $this->department)], $this->head);
+        $again = $this->reply($this->admin, $answer, $this->hr);
+        $this->release($again, $this->admin, $this->head);
+        $last = $this->receive($this->hrAdmin, $this->hr);
+        $this->assertSame((string) $reply, (string) $this->row($last)['reply_to_letter_id']);
+
+        // Each department sees the conversation through its own letters only.
+        $thread = static fn (int $id, array $user): array => array_map(intval(...), array_column(model(LetterModel::class)->thread($id, $user), 'id'));
+        foreach ([$first, $answer, $again] as $id) {
+            $this->assertSame([$first, $answer, $again], $thread($id, $this->head));
+        }
+        $this->assertSame([$asked, $reply, $last], $thread($reply, $this->hrHead));
+        $this->assertStringContainsString("outgoing-letters/{$again}", $this->page($this->head, "outgoing-letters/{$first}"));
+        $this->assertStringContainsString("outgoing-letters/{$reply}", $this->page($this->hrHead, "incoming-letters/{$asked}"));
+    }
+
+    public function testWhoMayReplyAndWhen(): void
+    {
+        $this->send($this->approved());
+        $asked     = $this->receive($this->hrAdmin, $this->hr);
+        $officer   = $this->user('officer', $this->hr);
+        $colleague = $this->user('officer', $this->hr);
+        $refused   = function (array $user) use ($asked): void {
+            $this->assertFalse($this->opens($user, "outgoing-letters/create?reply_to={$asked}"));
+
+            try {
+                $this->reply($user, $asked, $this->department);
+                $this->fail('Reply was allowed');
+            } catch (PageNotFoundException) {
+                $this->files->next = null;
+            }
+        };
+
+        // The head has not decided yet.
+        $refused($this->hrAdmin);
+        $this->distribute($asked, [$officer]);
+
+        foreach ([$colleague, $this->admin, $this->user('officer', $this->department)] as $user) {
+            $refused($user);
+        }
+
+        $viewer = $this->user('viewer', $this->hr);
+        $this->assertStringNotContainsString('reply_to=', $this->page($viewer, "incoming-letters/{$asked}"));
+        $this->assertStringNotContainsString('reply_to=', $this->page($this->hrHead, "incoming-letters/{$asked}"));
+        $this->actingAs($viewer)->get("outgoing-letters/create?reply_to={$asked}")->assertStatus(403);
+        $this->seeNumRecords(2, 'letters', []);
+
+        // A draft reply is not yet for everyone who may read the letter.
+        $reply = $this->reply($this->hrAdmin, $asked, $this->department);
+        $this->assertStringNotContainsString("outgoing-letters/{$reply}", $this->page($viewer, "incoming-letters/{$asked}"));
+        $this->assertStringContainsString("outgoing-letters/{$reply}", $this->page($this->hrHead, "incoming-letters/{$asked}"));
+
+        $this->db->table('letters')->update(['status' => 'archived'], ['id' => $asked]);
+        $refused($officer);
+    }
+
+    public function testReplyToAConfidentialLetterStaysConfidential(): void
+    {
+        $this->send($this->approved(['confidentiality' => 'confidential', 'subject' => 'Secret matter']));
+        $asked   = $this->receive($this->hrAdmin, $this->hr);
+        $officer = $this->user('officer', $this->hr);
+        $this->distribute($asked, [$officer]);
+
+        $this->assertNull($this->reply($officer, $asked, $this->department, ['confidentiality' => 'normal']));
+        $this->assertSame(['confidentiality' => lang('App.letters.replyConfidential')], session('errors'));
+        $this->assertStringContainsString("reply_to={$asked}", $this->replyResult->response()->getHeaderLine('Location'));
+
+        $reply = $this->reply($officer, $asked, $this->department, ['confidentiality' => 'confidential']);
+        $this->actingAs($officer)->submit("outgoing-letters/{$reply}", $this->replyFields($this->department) + ['version' => $this->version($reply)]);
+        $this->assertSame(['confidentiality' => lang('App.letters.replyConfidential')], session('errors'));
+        $this->assertSame('confidential', $this->row($reply)['confidentiality']);
+        $this->assertSame([], model(LetterModel::class)->thread($asked, $this->user('viewer', $this->hr)));
+    }
+
+    public function testReplyToAnOutsideSender(): void
+    {
+        $this->files->next = TestLetterFiles::upload(self::PDF);
+        $this->actingAs($this->hrAdmin)->submit('incoming-letters', [
+            'reference_no' => 'EXT/1', 'letter_date' => date('Y-m-d'), 'received_date' => date('Y-m-d'), 'sender_name' => 'Outside agency', 'subject' => 'Question',
+            'category'     => 'action', 'priority' => 'normal', 'confidentiality' => 'normal',
+        ]);
+        $this->files->next = null;
+        $asked             = (int) $this->db->table('letters')->selectMax('id')->get()->getRowArray()['id'];
+        $this->distribute($asked, [$this->user('officer', $this->hr)]);
+
+        $this->assertStringContainsString('Outside agency</textarea>', $this->page($this->hrAdmin, "outgoing-letters/create?reply_to={$asked}"));
+        $reply = $this->reply($this->hrAdmin, $asked, null, ['external_recipients' => 'Outside agency']);
+        $this->assertSame((string) $asked, (string) $this->row($reply)['reply_to_letter_id']);
+    }
+
+    /**
+     * @param array<string, mixed> $admin
+     *
+     * @return int The new incoming letter
+     */
+    private function receive(array $admin, int $department): int
+    {
+        $delivery = model(LetterRecipientModel::class)->pendingFor($department)[0];
+        $this->actingAs($admin)->submit("incoming-letters/deliveries/{$delivery['id']}/receive");
+
+        return (int) $this->db->table('letter_recipients')->where('id', $delivery['id'])->get()->getRowArray()['incoming_letter_id'];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $officers
+     * @param array<string, mixed>|null  $head
+     */
+    private function distribute(int $id, array $officers, ?array $head = null): void
+    {
+        $head ??= $this->hrHead;
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->actingAs($head)->submit("incoming-letters/{$id}/distribute", [
+            'version' => $this->version($id), 'officers' => array_map(strval(...), array_column($officers, 'id')), 'instruction' => 'Please reply', 'due_date' => date('Y-m-d'),
+        ]);
+        $this->assertSame('distributed', $this->row($id)['status']);
+    }
+
+    /**
+     * @param array<string, mixed>  $user
+     * @param array<string, string> $changes
+     */
+    private function reply(array $user, int $letter, ?int $department, array $changes = []): ?int
+    {
+        $this->files->next = TestLetterFiles::upload(self::PDF);
+        $count             = $this->db->table('letters')->countAll();
+        $this->replyResult = $this->actingAs($user)->submit('outgoing-letters', $changes + $this->replyFields($department) + ['reply_to' => (string) $letter]);
+        $this->files->next = null;
+
+        return $this->db->table('letters')->countAll() === $count ? null : (int) $this->db->table('letters')->selectMax('id')->get()->getRowArray()['id'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function replyFields(?int $department): array
+    {
+        return [
+            'reference_no' => 'REPLY/1', 'letter_date' => date('Y-m-d'), 'subject' => 'Our answer', 'category' => 'information', 'priority' => 'normal',
+            'confidentiality' => 'normal', 'departments' => $department === null ? [] : [(string) $department],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $author
+     * @param array<string, mixed> $head
+     */
+    private function release(int $id, array $author, array $head): void
+    {
+        foreach (['submit' => $author, 'approve' => $head, 'sent' => $author] as $action => $user) {
+            $this->actingAs($user)->submit("outgoing-letters/{$id}/{$action}", ['version' => $this->version($id)]);
+        }
+        $this->assertSame('sent', $this->row($id)['status']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function row(int $id): array
+    {
+        return $this->db->table('letters')->where('id', $id)->get()->getRowArray();
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function page(array $user, string $path): string
+    {
+        // The test client does not read a query string from the path.
+        parse_str((string) parse_url($path, PHP_URL_QUERY), $query);
+
+        return $this->actingAs($user)->get($path, $query)->response()->getBody();
     }
 
     /**

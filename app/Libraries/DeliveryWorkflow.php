@@ -5,6 +5,7 @@ namespace App\Libraries;
 use App\Exceptions\LetterConflict;
 use App\Models\AuditLogModel;
 use App\Models\LetterModel;
+use App\Models\LetterRecipientModel;
 
 /**
  * What a department does with a letter another department sent it.
@@ -26,7 +27,8 @@ class DeliveryWorkflow extends LetterChanges
         return $this->transaction(function () use ($delivery, $file, $user, $reuseId): array {
             $this->lock((int) $delivery['id']);
 
-            $letter = model(LetterModel::class)->registerIncoming([
+            $answered = model(LetterRecipientModel::class)->answeredLetter((int) $delivery['letter_id'], (int) $user['department_id']);
+            $letter   = model(LetterModel::class)->registerIncoming([
                 'reference_no'    => $delivery['reference_no'],
                 'letter_date'     => $delivery['letter_date'],
                 'received_date'   => date('Y-m-d'),
@@ -35,6 +37,7 @@ class DeliveryWorkflow extends LetterChanges
                 'category'        => $delivery['category'],
                 'priority'        => $delivery['priority'],
                 'confidentiality' => $delivery['confidentiality'],
+                'reply_to_letter_id' => $answered['id'] ?? null,
             ], $file, $user, $reuseId, 'received');
 
             $this->close((int) $delivery['id'], $user, ['status' => 'received', 'incoming_letter_id' => $letter['id']]);

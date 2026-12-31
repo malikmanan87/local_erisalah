@@ -11,6 +11,9 @@
     <dl class="detail-list">
         <div><dt><?= lang('App.letters.incoming.party') ?></dt><dd><?= esc($delivery['sender_name']) ?></dd></div>
         <div><dt><?= lang('App.letters.senderNo') ?></dt><dd><?= esc($delivery['registration_no']) ?></dd></div>
+        <?php if ($answered !== null): ?>
+            <div><dt><?= lang('App.letters.replyTo') ?></dt><dd><?= esc($answered['registration_no']) ?></dd></div>
+        <?php endif ?>
         <div><dt><?= lang('App.letters.referenceNo') ?></dt><dd><?= esc($delivery['reference_no']) ?></dd></div>
         <div><dt><?= lang('App.letters.letterDate') ?></dt><dd><?= esc(format_date($delivery['letter_date'])) ?></dd></div>
         <div><dt><?= lang('App.letters.outgoing.partyDate') ?></dt><dd><?= esc(format_date($delivery['sent_date'])) ?></dd></div>

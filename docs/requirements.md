@@ -182,7 +182,7 @@ Jabatan berdaftar menerima surat terus melalui sistem (bahagian 5). Tarikh dan c
 2. Surat muncul dalam kotak "To receive" Admin Jabatan B, bersama PDF. Tiada imbasan atau kemasukan data semula.
 3. Admin Jabatan B menerima surat. Sistem mencipta rekod surat masuk milik Jabatan B dengan nombor pendaftarannya sendiri. Admin juga boleh menolak surat yang tersilap jabatan, dengan sebab.
 4. Surat itu mengikut aliran surat masuk biasa dalam Jabatan B.
-5. *(belum dibina)* Jabatan B membalas dengan surat keluar yang dipautkan kepada surat asal, jadi kedua-dua jabatan melihat rantaian surat dan balasan.
+5. Jabatan B membalas dengan surat keluar yang dipautkan kepada surat asal, jadi kedua-dua jabatan melihat rantaian surat dan balasan (bahagian 5.1).
 
 Had maklumat:
 
@@ -192,6 +192,16 @@ Had maklumat:
 - Jabatan B menyimpan salinan PDF sendiri. No. rujukan, tarikh surat, pengirim, perkara dan PDF tidak boleh diubah; kategori, keutamaan dan tarikh terima boleh.
 - Surat tidak boleh dihantar jika jabatan penerima tidak lagi aktif atau tiada Admin dan Ketua Jabatan.
 - Komunikasi dibuat melalui surat rasmi dan balasan, bukan ruang sembang, supaya setiap urusan mempunyai rekod.
+
+### 5.1 Balasan
+
+- Balasan disediakan oleh Admin Jabatan atau pegawai yang ditugaskan, selepas surat diagihkan dan sebelum ia diarkibkan.
+- Perkara, keutamaan, kerahsiaan dan penerima diisi daripada surat asal dan boleh diubah. Balasan kepada surat Sulit mesti Sulit.
+- Balasan mengikut aliran surat keluar biasa, termasuk kelulusan Ketua Jabatan.
+- Apabila jabatan asal menerima balasan, ia dipautkan secara automatik kepada surat yang dihantarnya dahulu. Balasan seterusnya menyambung rantaian yang sama.
+- Setiap jabatan melihat rantaian melalui suratnya sendiri. Surat yang tidak boleh dibuka oleh pengguna tidak dipaparkan.
+- Balasan tidak mengubah status tugasan; penerima tugasan menandakan bahagiannya sendiri.
+- Surat masuk daripada pihak luar juga boleh dibalas. Surat luar yang didaftarkan sebagai jawapan kepada surat keluar belum boleh dipautkan.
 
 ## 6. Medan surat masuk
 
@@ -239,7 +249,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 2. Pendaftaran surat masuk, lampiran PDF, nombor pendaftaran dan audit. **Siap di localhost.**
 3. Semakan, pengagihan dan tindakan pegawai. **Siap di localhost.**
 4. Surat keluar dan kelulusan. **Siap di localhost.**
-5. Penghantaran, penerimaan dan balasan antara jabatan. **Penghantaran dan penerimaan siap di localhost.**
+5. Penghantaran, penerimaan dan balasan antara jabatan. **Siap di localhost.**
 6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat.
 7. Carian penuh, dashboard mengikut peranan, laporan dan eksport.
 8. Kod QR, sandaran berkala dan e-mel.

@@ -219,6 +219,8 @@ class IncomingLetters extends BaseController
             'title'       => lang('App.letters.incoming.details'),
             'letter'      => $letter,
             'source'      => model(LetterRecipientModel::class)->sourceOf((int) $letter['id']),
+            'thread'      => model(LetterModel::class)->thread((int) $letter['id'], $user),
+            'canReply'    => model(LetterModel::class)->findReplyable((int) $letter['id'], $user) !== null,
             'attachments' => array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] === null),
             'oldFiles'    => $isStaff ? array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] !== null) : [],
             'assignments' => $assignments,

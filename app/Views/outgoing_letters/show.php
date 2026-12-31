@@ -131,5 +131,6 @@ $version   = '<input type="hidden" name="version" value="' . (int) $letter['vers
         </form>
     </section>
 <?php endif ?>
+<?= $this->include('letters/thread') ?>
 <?= $this->include('letters/history') ?>
 <?= $this->endSection() ?>

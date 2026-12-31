@@ -23,6 +23,11 @@ class LetterModel extends Model
      * An officer's finished part can be reopened until the letter is archived.
      */
     public const REOPENABLE_STATUSES = ['in_progress', 'awaiting_reply', 'completed'];
+
+    /**
+     * From the moment the head has decided who handles the letter, until it is archived.
+     */
+    public const REPLYABLE_STATUSES = ['distributed', 'in_progress', 'awaiting_reply', 'completed'];
     public const CLOSED_STATUSES   = ['completed', 'archived', 'cancelled'];
 
     public const OUTGOING_STATUSES = ['draft', 'pending_approval', 'returned', 'approved', 'sent', 'archived', 'cancelled'];
@@ -45,7 +50,7 @@ class LetterModel extends Model
     protected $allowedFields = [
         'department_id', 'direction', 'registration_no', 'running_no', 'number_base', 'number_year', 'reference_no', 'letter_date', 'received_date',
         'sender_name', 'subject', 'category', 'priority', 'confidentiality', 'status', 'created_by',
-        'replaces_letter_id',
+        'replaces_letter_id', 'reply_to_letter_id',
     ];
     protected $validationRules = [
         'reference_no'    => ['label' => 'App.letters.referenceNo', 'rules' => 'required|max_length[100]'],
@@ -99,6 +104,57 @@ class LetterModel extends Model
             ->select('users.name AS created_by_name')
             ->join('users', 'users.id = letters.created_by')
             ->find($id);
+    }
+
+    /**
+     * A reply is prepared by the department admin or by an officer who has the letter.
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findReplyable(int $id, array $user): ?array
+    {
+        if ($user['role'] === Role::Officer->value) {
+            $this->assignedTo((int) $user['id']);
+        } elseif ($user['role'] !== Role::DepartmentAdmin->value) {
+            return null;
+        }
+
+        return $this->whereIn('letters.status', self::REPLYABLE_STATUSES)->findIncoming($id, $user);
+    }
+
+    /**
+     * The whole conversation a letter belongs to, oldest first, without the letters the user may not see.
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return list<array<string, mixed>> Each with the other 'party'
+     */
+    public function thread(int $id, array $user): array
+    {
+        $ids = array_column($this->db->query("WITH RECURSIVE older AS (
+                SELECT id, reply_to_letter_id FROM letters WHERE id = ?
+                UNION ALL SELECT l.id, l.reply_to_letter_id FROM letters l JOIN older ON l.id = older.reply_to_letter_id
+            ), thread AS (
+                SELECT id FROM older WHERE reply_to_letter_id IS NULL
+                UNION ALL SELECT l.id FROM letters l JOIN thread ON l.reply_to_letter_id = thread.id
+            ) SELECT id FROM thread", [$id])->getResultArray(), 'id');
+
+        if (count($ids) < 2) {
+            return [];
+        }
+
+        $letters = [
+            ...$this->withDepartment()->incomingFor($user)->select('letters.sender_name AS party')->whereIn('letters.id', $ids)->findAll(),
+            ...array_map(
+                static fn (array $letter): array => $letter + ['party' => $letter['recipients']],
+                $this->withRecipients()->outgoingFor($user)->whereIn('letters.id', $ids)->findAll(),
+            ),
+        ];
+        usort($letters, static fn (array $a, array $b): int => $a['id'] <=> $b['id']);
+
+        return $letters;
     }
 
     /**

@@ -55,12 +55,17 @@ class OutgoingLetters extends OutgoingLetterController
 
     public function create(): string
     {
-        return $this->form(null);
+        $id = $this->queryText('reply_to');
+
+        return $this->form(null, $id === '' ? null : $this->findAnswered($id));
     }
 
     public function store(): RedirectResponse
     {
-        [$fields, $recipients, $errors] = $this->validated();
+        $id       = $this->postText('reply_to');
+        $answered = $id === '' ? null : $this->findAnswered($id);
+
+        [$fields, $recipients, $errors] = $this->validated($answered);
 
         $files = service('letterFiles');
         $file  = $files->fromRequest($this->request);
@@ -70,16 +75,16 @@ class OutgoingLetters extends OutgoingLetterController
         }
 
         if ($errors !== []) {
-            return $this->backToForm(null, $errors);
+            return $this->backToForm(null, $errors, $answered);
         }
 
         $stored    = $files->store($file);
         $automatic = $this->suggestsReference() && $fields['reference_no'] === $this->postText('suggested_reference');
 
         try {
-            $id = service('outgoingWorkflow')->draft($fields, $recipients, $stored, service('currentUser')->get(), $automatic);
+            $id = service('outgoingWorkflow')->draft($fields, $recipients, $stored, service('currentUser')->get(), $automatic, $answered === null ? null : (int) $answered['id']);
         } catch (Throwable $e) {
-            return $this->backToForm(null, $this->saveErrors($e, $stored));
+            return $this->backToForm(null, $this->saveErrors($e, $stored), $answered);
         }
 
         return redirect()->to(site_url('outgoing-letters/' . $id))->with('message', lang('App.letters.draftSaved'));
@@ -101,7 +106,7 @@ class OutgoingLetters extends OutgoingLetterController
             return $this->locked($letter);
         }
 
-        [$fields, $recipients, $errors] = $this->validated();
+        [$fields, $recipients, $errors] = $this->validated($this->answeredBy($letter));
         [$file, $fileErrors]            = $this->optionalFile();
 
         if ($errors + $fileErrors !== []) {
@@ -221,6 +226,7 @@ class OutgoingLetters extends OutgoingLetterController
             'hasOutside'  => in_array(null, array_column($recipients, 'department_id'), true),
             'hasInside'   => array_filter(array_column($recipients, 'department_id')) !== [],
             'seesReason'  => $isHead || $manage,
+            'thread'      => model(LetterModel::class)->thread((int) $letter['id'], $user),
             'attachments' => array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] === null),
             'oldFiles'    => $isHead || $manage ? array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] !== null) : [],
             'history'     => $isHead || $manage ? model(LetterHistoryModel::class)->forLetter((int) $letter['id']) : [],
@@ -274,14 +280,58 @@ class OutgoingLetters extends OutgoingLetterController
     }
 
     /**
-     * @param array<string, mixed>|null $letter Null for a new letter
+     * @return array<string, mixed>
      */
-    private function form(?array $letter): string
+    private function findAnswered(string $id): array
     {
+        return model(LetterModel::class)->findReplyable((int) $id, service('currentUser')->get()) ?? throw PageNotFoundException::forPageNotFound();
+    }
+
+    /**
+     * @param array<string, mixed> $letter
+     *
+     * @return array<string, mixed>|null The incoming letter it answers; the user may not be allowed to see it
+     */
+    private function answeredBy(array $letter): ?array
+    {
+        return $letter['reply_to_letter_id'] === null ? null : model(LetterModel::class)->find($letter['reply_to_letter_id']);
+    }
+
+    /**
+     * A reply goes to the sender, unless the user decides otherwise.
+     *
+     * @param array<string, mixed> $answered
+     *
+     * @return list<array{department_id: int|string|null, external_name: string|null}>
+     */
+    private function sender(array $answered): array
+    {
+        $source = model(LetterRecipientModel::class)->sourceOf((int) $answered['id']);
+
+        return [$source === null
+            ? ['department_id' => null, 'external_name' => $answered['sender_name']]
+            : ['department_id' => $source['department_id'], 'external_name' => null]];
+    }
+
+    /**
+     * @param array<string, mixed>|null $letter   Null for a new letter
+     * @param array<string, mixed>|null $answered For a new reply
+     */
+    private function form(?array $letter, ?array $answered = null): string
+    {
+        $existing = $letter === null ? $answered : $this->answeredBy($letter);
+
         return view('outgoing_letters/form', [
             'title'       => lang($letter === null ? 'App.letters.outgoing.register' : 'App.letters.outgoing.edit'),
             'letter'      => $letter,
-            'recipients'  => $letter === null ? [] : model(LetterRecipientModel::class)->forLetter((int) $letter['id']),
+            'answered'    => $answered,
+            'defaults'    => $answered === null ? [] : array_intersect_key($answered, ['subject' => 1, 'priority' => 1, 'confidentiality' => 1]),
+            'levels'      => ($existing['confidentiality'] ?? '') === 'confidential' ? ['confidential'] : LetterModel::CONFIDENTIALITIES,
+            'recipients'  => match (true) {
+                $letter !== null   => model(LetterRecipientModel::class)->forLetter((int) $letter['id']),
+                $answered !== null => $this->sender($answered),
+                default            => [],
+            },
             'departments' => $this->departments(),
             'suggested'   => $letter === null && $this->suggestsReference()
                 ? service('letterNumbers')->peek((int) service('currentUser')->get()['department_id'], 'reference')['text'] : '',
@@ -308,9 +358,11 @@ class OutgoingLetters extends OutgoingLetterController
     }
 
     /**
+     * @param array<string, mixed>|null $answered Letter this one replies to
+     *
      * @return array{array<string, string>, array{departments: array<int, string>, external: list<string>}, array<string, string>} Fields, recipients and errors
      */
-    private function validated(): array
+    private function validated(?array $answered): array
     {
         $fields = [];
 
@@ -319,6 +371,11 @@ class OutgoingLetters extends OutgoingLetterController
         }
 
         $errors = model(LetterModel::class)->outgoingErrors($fields);
+
+        // The reply usually repeats what the confidential letter says.
+        if (($answered['confidentiality'] ?? '') === 'confidential' && $fields['confidentiality'] === 'normal') {
+            $errors['confidentiality'] = lang('App.letters.replyConfidential');
+        }
 
         // The rule also accepts 2026-1-5, which would not compare or sort correctly.
         if (! isset($errors['letter_date'])) {
@@ -393,9 +450,12 @@ class OutgoingLetters extends OutgoingLetterController
     /**
      * @param array<string, mixed>|null $letter
      * @param array<string, string>     $errors
+     * @param array<string, mixed>|null $answered For a new reply
      */
-    private function backToForm(?array $letter, array $errors): RedirectResponse
+    private function backToForm(?array $letter, array $errors, ?array $answered = null): RedirectResponse
     {
-        return redirect()->to(site_url('outgoing-letters/' . ($letter === null ? 'create' : $letter['id'] . '/edit')))->withInput()->with('errors', $errors);
+        $create = 'create' . ($answered === null ? '' : '?reply_to=' . $answered['id']);
+
+        return redirect()->to(site_url('outgoing-letters/' . ($letter === null ? $create : $letter['id'] . '/edit')))->withInput()->with('errors', $errors);
     }
 }

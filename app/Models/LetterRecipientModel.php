@@ -57,10 +57,24 @@ class LetterRecipientModel extends Model
      */
     public function sourceOf(int $incomingLetterId): ?array
     {
-        return $this->select('departments.name AS department_name, letters.registration_no')
+        return $this->select('departments.name AS department_name, letters.registration_no, letters.department_id')
             ->join('letters', 'letters.id = letter_recipients.letter_id')
             ->join('departments', 'departments.id = letters.department_id')
             ->where('letter_recipients.incoming_letter_id', $incomingLetterId)
+            ->first();
+    }
+
+    /**
+     * A letter that arrives may answer one this department sent earlier.
+     *
+     * @return array{id: int|string, registration_no: string}|null The department's own earlier letter
+     */
+    public function answeredLetter(int $arrivingLetterId, int $departmentId): ?array
+    {
+        return $this->select('original.id, original.registration_no')
+            ->join('letters AS reply', 'reply.reply_to_letter_id = letter_recipients.incoming_letter_id')
+            ->join('letters AS original', 'original.id = letter_recipients.letter_id')
+            ->where(['reply.id' => $arrivingLetterId, 'original.department_id' => $departmentId])
             ->first();
     }
 
