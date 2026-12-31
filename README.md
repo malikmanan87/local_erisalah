@@ -2,7 +2,7 @@
 
 Sistem web yang dibina dengan CodeIgniter 4 dan MySQL. Dokumen ini ialah peraturan rasmi pembangunan sistem. Baca dahulu sebelum menulis kod, dan kemas kini dokumen ini apabila sesuatu keputusan berubah.
 
-**Status semasa:** Fasa 1 (pemasangan). Lihat [Pelan pembangunan](#3-pelan-pembangunan).
+**Status semasa:** Fasa 2 (template, menunggu pengesahan). Lihat [Pelan pembangunan](#3-pelan-pembangunan).
 
 > **WAJIB:** Setiap perubahan mesti mengikut lima langkah dalam [2.8 Aliran kerja perubahan](#28-aliran-kerja-perubahan-wajib). Deploy ke Live Server tanpa kebenaran adalah dilarang.
 
@@ -17,7 +17,7 @@ Sistem web yang dibina dengan CodeIgniter 4 dan MySQL. Dokumen ini ialah peratur
 | Pangkalan data (Live) | MySQL 8.0.46, Ubuntu 22.04. SQL mesti serasi dengan MySQL 8.0 |
 | Pelayan tempatan | `php spark serve`, port 8085 |
 | Pengurus pakej | Composer |
-| Antara muka | Ditentukan selepas contoh template diterima |
+| Antara muka | CSS dan JavaScript sendiri, tanpa pustaka luar. Gaya diilhamkan oleh demo Tixia; kod dan aset Tixia tidak digunakan |
 
 ## 2. Peraturan pembangunan
 
@@ -87,6 +87,8 @@ Nama modul, jadual dan teks paparan menggunakan Bahasa Melayu. Istilah framework
 - Bahagian yang berulang diletakkan dalam `partials/`. Jangan salin kod yang sama ke banyak halaman.
 - CSS, JS dan imej disimpan dalam `public/assets/` dan dipanggil dengan `base_url()`.
 - Elakkan CSS dan JS terus dalam view.
+- Data contoh berada dalam `app/Libraries/SampleData.php` dan mesti diganti dengan Model dalam Fasa 3.
+- Jangan salin fail, ikon atau logo daripada template berbayar tanpa lesen.
 - Paparan mesti berfungsi pada telefon dan komputer.
 
 ### 2.6 Keselamatan
@@ -184,11 +186,12 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [x] Pastikan halaman utama dan sambungan pangkalan data berfungsi
 
 ### Fasa 2: Template
-- [ ] Terima contoh template
-- [ ] Kenal pasti warna, fon, susun atur dan komponen
-- [ ] Bina layout utama dan partials
-- [ ] Bina halaman contoh: utama, senarai, borang
-- [ ] Semak pada telefon dan komputer
+- [x] Terima contoh template
+- [x] Kenal pasti warna, fon, susun atur dan komponen
+- [x] Bina layout utama dan partials
+- [x] Bina halaman contoh: papan pemuka, senarai, borang, butiran, log masuk
+- [x] Semak pada telefon dan komputer
+- [ ] Pengesahan template oleh pemilik sistem
 
 ### Fasa 3: Keperluan dan reka bentuk data
 - [ ] Senaraikan modul dan peranan pengguna
@@ -288,3 +291,4 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 | **RBM-011** | 2026-12-31 | Guna tiga peraturan IDAM: tag pemulihan, pemisahan Langkah 4 dan 5, `rclone copy` sekali sahaja | `README.md` | Revert lebih mudah; tiada deploy tanpa YA; risiko SSH disekat berkurang | **SELESAI (Localhost)** | `ede3528` |
 | **RBM-012** | 2026-12-31 | Rekod versi pangkalan data Live dan peraturan keserasian SQL | `README.md` | SQL yang ditulis di localhost mesti boleh berjalan pada MySQL 8.0 | **SELESAI (Localhost)** | `a0f1f6f` |
 | **RBM-013** | 2026-12-31 | Tukar pangkalan data localhost daripada MariaDB 12.3 kepada MySQL 8.0.46 | `C:\erisalah-server\mysql`, `mula.bat`, `henti.bat` (luar Git), `README.md` | SQL diuji pada versi yang sama dengan Live; tiada data terlibat | **SELESAI (Localhost)** | `9973afe` |
+| **RBM-014** | 2026-12-31 | Bina template eRisalah (surat masuk/keluar) berdasarkan gaya demo Tixia | `app/Controllers`, `app/Views`, `app/Libraries/SampleData.php`, `app/Helpers/display_helper.php`, `app/Config/Routes.php`, `public/assets`, `tests/feature` | Papan pemuka, senarai, borang, butiran dan log masuk boleh dilihat; data contoh, belum menyimpan | **SELESAI (Localhost)** | Belum commit |
