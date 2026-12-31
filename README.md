@@ -36,7 +36,7 @@ erisalah/
 │   └── Views/
 │       ├── layouts/     Rangka utama halaman
 │       ├── partials/    Header, sidebar, footer, mesej
-│       └── <modul>/     Paparan setiap modul
+│       └── <module>/    Paparan setiap modul
 ├── public/              Satu-satunya folder yang boleh dicapai pelayar
 │   └── assets/          css, js, img
 ├── writable/            Log, cache, sesi, muat naik
@@ -49,21 +49,21 @@ erisalah/
 - Controller mesti ringkas. Query diletakkan dalam Model, bukan dalam Controller atau View.
 - View hanya untuk paparan.
 
-### 2.2 Penamaan
+### 2.2 Bahasa dan penamaan
+
+- **Kod dalam Bahasa Inggeris:** nama fail, class, method, pemboleh ubah, class CSS, route, jadual, lajur dan komen.
+- **Bahasa Melayu:** perbualan, dokumentasi ini dan teks yang dilihat pengguna sistem.
 
 | Perkara | Format | Contoh |
 |---|---|---|
-| Controller | PascalCase | `Pengguna.php` |
-| Model | PascalCase + `Model` | `PenggunaModel.php` |
-| Method dan pemboleh ubah | camelCase | `senaraiAktif()` |
-| Fail view | snake_case | `pengguna/borang_edit.php` |
-| Jadual dan lajur | snake_case | `pengguna`, `tarikh_lahir` |
+| Controller | PascalCase | `Letters.php` |
+| Model | PascalCase + `Model` | `LetterModel.php` |
+| Method dan pemboleh ubah | camelCase | `activeLetters()` |
+| Fail view | snake_case | `letters/edit_form.php` |
+| Jadual dan lajur | snake_case | `letters`, `received_date` |
 | Kunci utama | `id` | `id` |
-| Kunci asing | `<jadual>_id` | `pengguna_id` |
-| URL | huruf kecil, sengkang | `/tukar-kata-laluan` |
-
-Nama modul, jadual dan teks paparan menggunakan Bahasa Melayu. Istilah framework kekal dalam Bahasa Inggeris (`created_at`, `index`, `store`).
-
+| Kunci asing | `<entity>_id` | `letter_id` |
+| URL | huruf kecil, sengkang | `/incoming-letters` |
 ### 2.3 Pangkalan data
 
 - Nama pangkalan data: `erisalah`. Set aksara: `utf8mb4`, collation `utf8mb4_unicode_ci`.
@@ -291,4 +291,5 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 | **RBM-011** | 2026-12-31 | Guna tiga peraturan IDAM: tag pemulihan, pemisahan Langkah 4 dan 5, `rclone copy` sekali sahaja | `README.md` | Revert lebih mudah; tiada deploy tanpa YA; risiko SSH disekat berkurang | **SELESAI (Localhost)** | `ede3528` |
 | **RBM-012** | 2026-12-31 | Rekod versi pangkalan data Live dan peraturan keserasian SQL | `README.md` | SQL yang ditulis di localhost mesti boleh berjalan pada MySQL 8.0 | **SELESAI (Localhost)** | `a0f1f6f` |
 | **RBM-013** | 2026-12-31 | Tukar pangkalan data localhost daripada MariaDB 12.3 kepada MySQL 8.0.46 | `C:\erisalah-server\mysql`, `mula.bat`, `henti.bat` (luar Git), `README.md` | SQL diuji pada versi yang sama dengan Live; tiada data terlibat | **SELESAI (Localhost)** | `9973afe` |
-| **RBM-014** | 2026-12-31 | Bina template eRisalah (surat masuk/keluar) berdasarkan gaya demo Tixia | `app/Controllers`, `app/Views`, `app/Libraries/SampleData.php`, `app/Helpers/display_helper.php`, `app/Config/Routes.php`, `public/assets`, `tests/feature` | Papan pemuka, senarai, borang, butiran dan log masuk boleh dilihat; data contoh, belum menyimpan | **SELESAI (Localhost)** | Belum commit |
+| **RBM-014** | 2026-12-31 | Bina template eRisalah (surat masuk/keluar) berdasarkan gaya demo Tixia | `app/Controllers`, `app/Views`, `app/Libraries/SampleData.php`, `app/Helpers/display_helper.php`, `app/Config/Routes.php`, `public/assets`, `tests/feature` | Papan pemuka, senarai, borang, butiran dan log masuk boleh dilihat; data contoh, belum menyimpan | **SELESAI (Localhost)** | `4e3381a` |
+| **RBM-015** | 2026-12-31 | Tukar peraturan penamaan: kod dan nama fail dalam Bahasa Inggeris | `README.md` (2.2) | Penamaan seragam; teks paparan kekal Bahasa Melayu | **SELESAI (Localhost)** | Belum commit |
