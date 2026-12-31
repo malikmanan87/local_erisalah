@@ -12,8 +12,12 @@ $labels = [
     'officers'        => 'App.letters.officers',
     'due_date'        => 'App.letters.dueDate',
     'assignment_status' => 'App.common.status',
+    'registration_no' => 'App.letters.registrationNo',
+    'recipients'      => 'App.letters.outgoing.party',
+    'sent_date'       => 'App.letters.outgoing.partyDate',
+    'sent_method'     => 'App.letters.sentMethod',
 ];
-$groups = ['category' => 'categories', 'priority' => 'priorities', 'confidentiality' => 'confidentialities', 'assignment_status' => 'statuses'];
+$groups = ['category' => 'categories', 'priority' => 'priorities', 'confidentiality' => 'confidentialities', 'assignment_status' => 'statuses', 'sent_method' => 'sentMethods'];
 $text   = static function (string $field, ?string $value) use ($groups): string {
     if ($value === null) {
         return '';

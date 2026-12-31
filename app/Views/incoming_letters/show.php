@@ -22,7 +22,7 @@
 <section class="card">
     <div class="card-header">
         <h2><?= esc($letter['subject']) ?></h2>
-        <div class="badges"><?php if ($letter['edited_in_review']): ?><span class="badge badge-red"><?= lang('App.letters.editedInReview') ?></span><?php endif ?><?= status_badge($letter['status']) ?><?= priority_badge($letter['priority']) ?><?= overdue_badge($letter['due_date']) ?><?= $letter['confidentiality'] === 'confidential' ? view('incoming_letters/confidential_badge') : '' ?></div>
+        <div class="badges"><?php if ($letter['edited_in_review']): ?><span class="badge badge-red"><?= lang('App.letters.editedInReview') ?></span><?php endif ?><?= status_badge($letter['status']) ?><?= priority_badge($letter['priority']) ?><?= overdue_badge($letter['due_date']) ?><?= $letter['confidentiality'] === 'confidential' ? view('letters/confidential_badge') : '' ?></div>
     </div>
     <dl class="detail-list">
         <div><dt><?= lang('App.letters.registrationNo') ?></dt><dd><?= esc($letter['registration_no']) ?></dd></div>
@@ -42,17 +42,7 @@
     <?= $this->include('incoming_letters/admin_actions') ?>
 </section>
 <?= $this->include('incoming_letters/review') ?>
-<section class="card attachments">
-    <h2><?= lang('App.letters.attachment') ?></h2>
-    <ul>
-        <?php foreach ($attachments as $attachment): ?>
-            <li><a href="<?= site_url("incoming-letters/{$letter['id']}/attachments/{$attachment['id']}") ?>" target="_blank" rel="noopener"><?= esc($attachment['original_name']) ?></a> <small><?= $attachment['size'] < 1048576 ? ceil($attachment['size'] / 1024) . ' KB' : number_format($attachment['size'] / 1048576, 1) . ' MB' ?></small></li>
-        <?php endforeach ?>
-        <?php foreach ($oldFiles as $attachment): ?>
-            <li class="old-file"><a href="<?= site_url("incoming-letters/{$letter['id']}/attachments/{$attachment['id']}") ?>" target="_blank" rel="noopener"><?= esc($attachment['original_name']) ?></a> <small><?= esc(lang('App.letters.fileReplaced', [format_date($attachment['replaced_at'])])) ?></small></li>
-        <?php endforeach ?>
-    </ul>
-</section>
+<?= $this->include('letters/attachments') ?>
 <?= $this->include('incoming_letters/assignments') ?>
-<?= $this->include('incoming_letters/history') ?>
+<?= $this->include('letters/history') ?>
 <?= $this->endSection() ?>

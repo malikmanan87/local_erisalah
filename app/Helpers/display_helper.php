@@ -46,6 +46,8 @@ if (! function_exists('status_badge')) {
             'in_progress'    => 'orange',
             'awaiting_reply' => 'orange',
             'completed'      => 'green',
+            'pending_approval' => 'orange',
+            'approved'       => 'blue',
             'sent'           => 'green',
         ][$status] ?? 'gray';
 

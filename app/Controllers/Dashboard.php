@@ -29,14 +29,14 @@ class Dashboard extends BaseController
                 : $model->needingAction($user, 3),
             'monthly' => [
                 'incoming' => $model->monthlyIncoming($user, (int) $today->format('Y'), $months),
-                // Outgoing letters are not recorded yet.
-                'outgoing' => array_fill(0, $months, 0),
+                'outgoing' => $model->monthlyOutgoing($user, (int) $today->format('Y'), $months),
             ],
             'status' => [
                 'new'         => $totals['new'],
                 'in_progress' => array_sum($totals) - $totals['new'] - $closed - $totals['cancelled'],
                 'completed'   => $closed,
             ],
+            'waiting' => $model->outgoingWaiting($user),
             'today' => $today,
         ]);
     }

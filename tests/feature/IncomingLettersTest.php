@@ -5,47 +5,14 @@ use App\Models\LetterModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\TestResponse;
-use Config\Services;
-use Tests\Support\FeatureTestCase;
+use Tests\Support\LetterTestCase;
 use Tests\Support\TestLetterFiles;
 
 /**
  * @internal
  */
-final class IncomingLettersTest extends FeatureTestCase
+final class IncomingLettersTest extends LetterTestCase
 {
-    private const PDF = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n";
-
-    private TestLetterFiles $files;
-    private string $folder;
-    private int $department;
-
-    /**
-     * @var array<string, mixed>
-     */
-    private array $admin;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->folder     = sys_get_temp_dir() . '/erisalah-test-' . bin2hex(random_bytes(6)) . '/';
-        $this->files      = new TestLetterFiles($this->folder);
-        $this->department = $this->department('JTM');
-        $this->admin      = $this->user('department_admin', $this->department);
-        Services::injectMock('letterFiles', $this->files);
-    }
-
-    protected function tearDown(): void
-    {
-        foreach ($this->storedFiles() as $file) {
-            unlink($file);
-        }
-        @unlink($this->folder . date('Y') . '/index.html');
-        @rmdir($this->folder . date('Y'));
-        @rmdir($this->folder);
-        parent::tearDown();
-    }
-
     public function testLetterIsRegisteredWithNumberFileAndAudit(): void
     {
         $result = $this->register(['reference_no' => 'ABC/1']);
@@ -654,11 +621,6 @@ final class IncomingLettersTest extends FeatureTestCase
         ];
     }
 
-    private function version(int $id): string
-    {
-        return (string) $this->db->table('letters')->where('id', $id)->get()->getRowArray()['version'];
-    }
-
     /**
      * @param array<string, mixed> $user
      * @param array<string, mixed> $data
@@ -715,25 +677,5 @@ final class IncomingLettersTest extends FeatureTestCase
             'priority'        => 'normal',
             'confidentiality' => 'normal',
         ]);
-    }
-
-    /**
-     * @param array<string, mixed> $user
-     */
-    private function opens(array $user, string $path): bool
-    {
-        try {
-            return $this->actingAs($user)->get($path)->response()->getStatusCode() === 200;
-        } catch (PageNotFoundException) {
-            return false;
-        }
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function storedFiles(): array
-    {
-        return glob($this->folder . '*/*') ?: [];
     }
 }

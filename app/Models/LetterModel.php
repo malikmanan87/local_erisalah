@@ -25,6 +25,17 @@ class LetterModel extends Model
     public const REOPENABLE_STATUSES = ['in_progress', 'awaiting_reply', 'completed'];
     public const CLOSED_STATUSES   = ['completed', 'archived', 'cancelled'];
 
+    public const OUTGOING_STATUSES = ['draft', 'pending_approval', 'returned', 'approved', 'sent', 'archived', 'cancelled'];
+    public const OUTGOING_EDITABLE = ['draft', 'returned'];
+
+    /**
+     * Before approval a letter is only for the people working on it.
+     */
+    public const OUTGOING_RELEASED = ['approved', 'sent', 'archived'];
+    public const SENT_METHODS      = ['email', 'post', 'courier', 'by_hand', 'other'];
+
+    private const NUMBER_LABELS = ['incoming' => 'IN', 'outgoing' => 'OUT'];
+
     protected $table         = 'letters';
     protected $returnType    = 'array';
     protected $useTimestamps = true;
@@ -88,6 +99,104 @@ class LetterModel extends Model
     }
 
     /**
+     * Every read of outgoing letters must start here. The head sees all letters of the department.
+     * Others see approved normal letters and their own; the department admin also sees normal
+     * letters that are not approved yet.
+     *
+     * @param array<string, mixed> $user
+     */
+    public function outgoingFor(array $user): static
+    {
+        $this->where('letters.direction', 'outgoing');
+
+        if ($user['role'] === Role::SuperAdmin->value) {
+            return $this->where('letters.confidentiality', 'normal')->whereIn('letters.status', self::OUTGOING_RELEASED);
+        }
+
+        $this->where('letters.department_id', (int) $user['department_id']);
+
+        if ($user['role'] === Role::DepartmentHead->value) {
+            return $this;
+        }
+
+        $this->groupStart()
+            ->where('letters.created_by', (int) $user['id'])
+            ->orGroupStart()
+            ->where('letters.confidentiality', 'normal');
+
+        if ($user['role'] !== Role::DepartmentAdmin->value) {
+            $this->whereIn('letters.status', self::OUTGOING_RELEASED);
+        }
+
+        return $this->groupEnd()->groupEnd();
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>|null Null also when the user may not see it
+     */
+    public function findOutgoing(int $id, array $user): ?array
+    {
+        return $this->withDepartment()->outgoingFor($user)
+            ->select('users.name AS created_by_name, approver.name AS reviewed_by_name')
+            ->join('users', 'users.id = letters.created_by')
+            ->join('users AS approver', 'approver.id = letters.reviewed_by', 'left')
+            ->find($id);
+    }
+
+    /**
+     * For lists only: a very long set of recipients is cut short.
+     */
+    public function withRecipients(): static
+    {
+        return $this->withDepartment()->select("(SELECT GROUP_CONCAT(COALESCE(d.name, r.external_name) ORDER BY r.id SEPARATOR ', ')
+                FROM letter_recipients r LEFT JOIN departments d ON d.id = r.department_id
+                WHERE r.letter_id = letters.id) AS recipients", false);
+    }
+
+    /**
+     * How many outgoing letters wait for this user, by status.
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, int>
+     */
+    public function outgoingWaiting(array $user): array
+    {
+        $statuses = match ($user['role']) {
+            Role::DepartmentHead->value                         => ['pending_approval'],
+            Role::DepartmentAdmin->value, Role::Officer->value  => ['returned', 'approved'],
+            default                                             => [],
+        };
+
+        if ($statuses === []) {
+            return [];
+        }
+
+        if ($user['role'] === Role::Officer->value) {
+            $this->where('letters.created_by', (int) $user['id']);
+        }
+
+        $rows = $this->outgoingFor($user)->select('letters.status AS status, COUNT(*) AS total', false);
+
+        return array_filter(array_combine($statuses, $this->countBy($rows, 'status', $statuses)));
+    }
+
+    /**
+     * @param array<string, string> $fields
+     *
+     * @return array<string, string>
+     */
+    public function outgoingErrors(array $fields): array
+    {
+        $validation = service('validation', null, false);
+        $validation->setRules(array_diff_key($this->validationRules, ['received_date' => true, 'sender_name' => true]));
+
+        return $validation->run($fields) ? [] : $validation->getErrors();
+    }
+
+    /**
      * This year's cancelled numbers that no other letter has taken over. The subject is left
      * out when the user may not see the cancelled letter.
      *
@@ -95,13 +204,13 @@ class LetterModel extends Model
      *
      * @return list<array{id: int, registration_no: string, subject: string|null}>
      */
-    public function reusableNumbers(array $user): array
+    public function reusableNumbers(array $user, string $direction): array
     {
         $rows = $this->select('letters.id, letters.registration_no, letters.subject, letters.confidentiality, letters.created_by')
             ->join('letters AS newer', 'newer.replaces_letter_id = letters.id', 'left')
-            ->where(['letters.department_id' => (int) $user['department_id'], 'letters.direction' => 'incoming', 'letters.status' => 'cancelled'])
+            ->where(['letters.department_id' => (int) $user['department_id'], 'letters.direction' => $direction, 'letters.status' => 'cancelled'])
             ->where('newer.id', null)
-            ->like('letters.registration_no', '/IN/' . date('Y') . '/')
+            ->like('letters.registration_no', '/' . self::NUMBER_LABELS[$direction] . '/' . date('Y') . '/')
             ->orderBy('letters.registration_no')
             ->findAll();
 
@@ -128,6 +237,24 @@ class LetterModel extends Model
                 ->orLike('letters.reference_no', $search)
                 ->orLike('letters.sender_name', $search)
                 ->orLike('letters.subject', $search)
+                ->groupEnd();
+        }
+
+        return $status === '' ? $this : $this->where('letters.status', $status);
+    }
+
+    public function matchingOutgoing(string $search, string $status): static
+    {
+        if ($search !== '') {
+            $this->groupStart()
+                ->like('letters.registration_no', $search)
+                ->orLike('letters.reference_no', $search)
+                ->orLike('letters.subject', $search)
+                ->orWhereIn('letters.id', static fn (BaseBuilder $recipients) => $recipients
+                    ->select('letter_recipients.letter_id')->from('letter_recipients')
+                    ->join('departments', 'departments.id = letter_recipients.department_id', 'left')
+                    ->like('departments.name', $search)
+                    ->orLike('letter_recipients.external_name', $search))
                 ->groupEnd();
         }
 
@@ -176,6 +303,23 @@ class LetterModel extends Model
     }
 
     /**
+     * Letters sent in each month from January to $months.
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return list<int>
+     */
+    public function monthlyOutgoing(array $user, int $year, int $months): array
+    {
+        $rows = $this->outgoingFor($user)
+            ->select('MONTH(letters.sent_date) AS month, COUNT(*) AS total', false)
+            ->where('letters.sent_date >=', "{$year}-01-01")
+            ->where('letters.sent_date <=', "{$year}-12-31");
+
+        return $this->countBy($rows, 'month', range(1, $months));
+    }
+
+    /**
      * @param array<string, mixed> $user
      *
      * @return array<string, int> Every status, with zero where there are no letters
@@ -206,9 +350,7 @@ class LetterModel extends Model
         $this->db->transException(true)->transBegin();
 
         try {
-            $registrationNo = $reuseId === null
-                ? $this->nextRegistrationNo($user, 'incoming', 'IN')
-                : $this->takeCancelledNo($reuseId, $user);
+            $registrationNo = $this->takeNumber($user, 'incoming', $reuseId);
             $id             = $this->insert($fields + [
                 'department_id'   => (int) $user['department_id'],
                 'direction'       => 'incoming',
@@ -240,15 +382,28 @@ class LetterModel extends Model
     }
 
     /**
+     * Must run inside a transaction.
+     *
+     * @param array<string, mixed> $user
+     * @param int|null             $reuseId Cancelled letter whose number is used again
+     */
+    public function takeNumber(array $user, string $direction, ?int $reuseId): string
+    {
+        return $reuseId === null
+            ? $this->nextRegistrationNo($user, $direction)
+            : $this->takeCancelledNo($reuseId, $user, $direction);
+    }
+
+    /**
      * Locks the cancelled letter first, so two admins cannot take the same number.
      *
      * @param array<string, mixed> $user
      */
-    private function takeCancelledNo(int $cancelledId, array $user): string
+    private function takeCancelledNo(int $cancelledId, array $user, string $direction): string
     {
         $this->db->query('SELECT id FROM letters WHERE id = ? FOR UPDATE', [$cancelledId]);
 
-        foreach ($this->reusableNumbers($user) as $number) {
+        foreach ($this->reusableNumbers($user, $direction) as $number) {
             if ($number['id'] === $cancelledId) {
                 return $number['registration_no'];
             }
@@ -263,7 +418,7 @@ class LetterModel extends Model
      *
      * @param array<string, mixed> $user
      */
-    private function nextRegistrationNo(array $user, string $direction, string $label): string
+    private function nextRegistrationNo(array $user, string $direction): string
     {
         $key = ['department_id' => (int) $user['department_id'], 'direction' => $direction, 'year' => (int) date('Y')];
 
@@ -275,7 +430,7 @@ class LetterModel extends Model
         $number     = $this->db->table('number_sequences')->where($key)->get()->getRowArray()['last_number'];
         $department = $this->db->table('departments')->where('id', $key['department_id'])->get()->getRowArray();
 
-        return sprintf('%s/%s/%d/%04d', $department['code'], $label, $key['year'], $number);
+        return sprintf('%s/%s/%d/%04d', $department['code'], self::NUMBER_LABELS[$direction], $key['year'], $number);
     }
 
     /**

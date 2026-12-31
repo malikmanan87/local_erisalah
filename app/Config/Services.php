@@ -5,6 +5,7 @@ namespace Config;
 use App\Libraries\CurrentUser;
 use App\Libraries\LetterFiles;
 use App\Libraries\LetterWorkflow;
+use App\Libraries\OutgoingWorkflow;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -47,5 +48,14 @@ class Services extends BaseService
         }
 
         return new LetterWorkflow(db_connect());
+    }
+
+    public static function outgoingWorkflow(bool $getShared = true): OutgoingWorkflow
+    {
+        if ($getShared) {
+            return static::getSharedInstance('outgoingWorkflow');
+        }
+
+        return new OutgoingWorkflow(db_connect());
     }
 }

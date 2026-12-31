@@ -19,6 +19,8 @@ use Throwable;
 
 class IncomingLetters extends BaseController
 {
+    use SendsLetterPdf;
+
     public function index(): string
     {
         $search = $this->queryText('q');
@@ -222,6 +224,7 @@ class IncomingLetters extends BaseController
                 ->orderBy('name')->findAll() : [],
         ]);
     }
+
     public function attachment(string $id, string $attachmentId): ResponseInterface
     {
         $letter     = $this->findOrFail($id);
@@ -245,21 +248,7 @@ class IncomingLetters extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $path = service('letterFiles')->path($attachment['stored_name']);
-
-        if (! is_file($path)) {
-            log_message('error', "Attachment {$attachment['id']} is missing from disk.");
-
-            throw PageNotFoundException::forPageNotFound();
-        }
-
-        model(AuditLogModel::class)->record('attachment_opened', service('currentUser')->get(), 'letter', (int) $letter['id'], ['attachment_id' => (int) $attachment['id']]);
-
-        return $this->response->download($path, null)
-            ->setFileName(str_replace('/', '-', $letter['registration_no']) . ($attachment['assignment_update_id'] === null ? '' : '-' . $attachment['id']) . '.pdf')
-            ->setContentType('application/pdf', '')
-            ->setHeader('X-Content-Type-Options', 'nosniff')
-            ->inline();
+        return $this->sendPdf($attachment, $letter['registration_no'] . ($attachment['assignment_update_id'] === null ? '' : '-' . $attachment['id']));
     }
 
     /**
@@ -281,7 +270,7 @@ class IncomingLetters extends BaseController
         return view('incoming_letters/form', [
             'title'    => lang($letter === null ? 'App.letters.incoming.register' : 'App.letters.incoming.edit'),
             'letter'   => $letter,
-            'reusable' => $letter === null ? model(LetterModel::class)->reusableNumbers(service('currentUser')->get()) : [],
+            'reusable' => $letter === null ? model(LetterModel::class)->reusableNumbers(service('currentUser')->get(), 'incoming') : [],
             'maxBytes' => LetterFiles::MAX_BYTES,
         ]);
     }
@@ -337,6 +326,7 @@ class IncomingLetters extends BaseController
     {
         return redirect()->to(site_url('incoming-letters/' . $letter['id']))->with('errors', ['locked' => lang('App.letters.locked')]);
     }
+
     /**
      * @param array<string, string> $fields
      * @param array<string, string> $errors Problems found so far

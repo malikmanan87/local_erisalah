@@ -9,19 +9,13 @@ use App\Models\AttachmentModel;
 use App\Models\LetterAssignmentModel;
 use App\Models\LetterHistoryModel;
 use App\Models\LetterModel;
-use CodeIgniter\Database\BaseConnection;
-use Throwable;
 
 /**
  * Every change to an incoming letter after it is registered. Controllers check who may act;
  * this class checks that the letter is still in a state that allows it.
  */
-class LetterWorkflow
+class LetterWorkflow extends LetterChanges
 {
-    public function __construct(private readonly BaseConnection $db)
-    {
-    }
-
     /**
      * The first time a head opens a new letter, its review starts. The version stays the same,
      * so an admin who is correcting the letter at that moment can still save.
@@ -58,13 +52,7 @@ class LetterWorkflow
     public function update(int $id, int $version, array $fields, ?array $file, array $user): void
     {
         $this->change($id, $version, LetterModel::EDITABLE_STATUSES, function (array $letter) use ($fields, $file, $user): ?array {
-            $changes = [];
-
-            foreach ($fields as $name => $value) {
-                if ((string) $letter[$name] !== $value) {
-                    $changes[] = ['field' => $name, 'old' => $letter[$name], 'new' => $value];
-                }
-            }
+            $changes = $this->fieldChanges($letter, $fields);
 
             if ($file !== null) {
                 $changes[] = ['field' => 'attachment', 'old' => $this->replaceFile((int) $letter['id'], $file, $user), 'new' => $file['original_name']];
@@ -275,69 +263,5 @@ class LetterWorkflow
             array_values($open) === ['awaiting_reply'] => 'awaiting_reply',
             default                                   => 'in_progress',
         };
-    }
-
-    /**
-     * Locks the letter, checks it, applies the work and raises the version, or changes nothing.
-     *
-     * @param int|null                                         $version Null when the change does not depend on what the user saw
-     * @param list<string>                                     $from Statuses that allow this change
-     * @param callable(array<string, mixed>): ?array<string, mixed> $work Returns the columns to set, or null for no change
-     */
-    private function change(int $id, ?int $version, array $from, callable $work): void
-    {
-        $this->db->transException(true)->transBegin();
-
-        try {
-            $letter = $this->db->query('SELECT * FROM letters WHERE id = ? FOR UPDATE', [$id])->getRowArray();
-
-            if ($letter === null || ($version !== null && (int) $letter['version'] !== $version) || ! in_array($letter['status'], $from, true)) {
-                throw new LetterConflict('App.letters.changedMeanwhile');
-            }
-
-            $columns = $work($letter);
-
-            if ($columns !== null) {
-                $this->db->table('letters')->where('id', $id)->update($columns + [
-                    'version' => (int) $letter['version'] + 1, 'updated_at' => date('Y-m-d H:i:s'),
-                ]);
-            }
-
-            $this->db->transCommit();
-        } catch (Throwable $e) {
-            $this->db->transRollback();
-
-            throw $e;
-        }
-    }
-
-    /**
-     * @param array<string, int|string> $file
-     * @param array<string, mixed>      $user
-     *
-     * @return string|null Name of the previous file
-     */
-    private function replaceFile(int $letterId, array $file, array $user): ?string
-    {
-        $current = ['letter_id' => $letterId, 'assignment_update_id' => null, 'replaced_at' => null];
-        $old     = $this->db->table('attachments')->where($current)->get()->getRowArray();
-        $now     = date('Y-m-d H:i:s');
-
-        $this->db->table('attachments')->where($current)->update(['replaced_at' => $now]);
-        model(AttachmentModel::class)->insert($file + [
-            'letter_id' => $letterId, 'uploaded_by' => (int) $user['id'], 'created_at' => $now,
-        ]);
-
-        return $old['original_name'] ?? null;
-    }
-
-    /**
-     * @param array<string, mixed>                                           $letter
-     * @param array<string, mixed>                                           $user
-     * @param list<array{field: string, old: string|null, new: string|null}> $changes
-     */
-    private function history(array $letter, array $user, string $action, ?string $note = null, array $changes = []): void
-    {
-        model(LetterHistoryModel::class)->record((int) $letter['id'], $user, $action, $note, $changes);
     }
 }

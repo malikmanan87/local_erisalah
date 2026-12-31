@@ -58,6 +58,14 @@
             <?php endforeach ?>
         </ul>
         <a class="button button-primary button-center" href="<?= site_url('incoming-letters' . ($isOfficer ? '?mine=1' : '')) ?>"><?= lang($isOfficer ? 'App.letters.allMyTasks' : 'App.dashboard.allIncoming') ?></a>
+        <?php if ($waiting !== []): ?>
+            <div class="waiting">
+                <h2><?= lang('App.letters.outgoing.plural') ?></h2>
+                <?php foreach ($waiting as $waitingStatus => $count): ?>
+                    <p><a href="<?= site_url('outgoing-letters?status=' . $waitingStatus . ($isOfficer ? '&mine=1' : '')) ?>"><?= esc(lang('App.dashboard.waiting.' . $waitingStatus, [$count])) ?></a></p>
+                <?php endforeach ?>
+            </div>
+        <?php endif ?>
     </aside>
 
     <section class="card card-table full-row">

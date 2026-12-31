@@ -99,23 +99,37 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 - Surat ditanda Overdue apabila tarikh akhir telah lepas dan masih ada pegawai yang belum selesai.
 - Hanya Admin Jabatan boleh mengarkibkan surat, dan hanya selepas ia Completed.
 
-### 3.4 Had kemas kini surat keluar (belum dibina)
+## 4. Aliran surat keluar
 
-- Draft dan Returned boleh dikemas kini oleh penyedia draf atau Admin Jabatan.
-- Pending approval: penyedia boleh menarik balik kepada Draft.
-- Approved tetapi belum dihantar: Ketua Jabatan boleh membatalkan kelulusan, dan nombornya boleh digunakan semula.
-- Sent: tidak boleh diubah. Pembetulan dibuat melalui surat baharu yang dipautkan.
+1. Admin Jabatan atau Pegawai menyediakan draf, memuat naik PDF dan memilih penerima: jabatan berdaftar, pihak luar, atau kedua-duanya.
+2. Penyedia menghantar draf untuk kelulusan.
+3. Ketua Jabatan meluluskan, atau memulangkan draf dengan catatan.
+4. Nombor surat keluar dijana selepas kelulusan, contohnya `JTM/OUT/2026/0001`.
+5. Penyedia atau Admin merekod tarikh dan cara penghantaran. Salinan bertandatangan boleh dimuat naik pada masa ini.
+6. Surat yang telah dihantar diarkibkan.
 
-## 4. Aliran surat keluar *(cadangan)*
+Penghantaran terus kepada jabatan berdaftar melalui sistem belum dibina (bahagian 5). Buat masa ini semua surat dihantar secara manual.
 
-Dokumen keperluan tidak meliputi surat keluar. Kelulusan Ketua Jabatan telah disahkan; butiran lain ialah cadangan.
+| Status | Kod | Boleh kemas kini | Tindakan seterusnya |
+|---|---|---|---|
+| Draft | `draft` | Ya | Hantar untuk kelulusan, atau batal |
+| Pending approval | `pending_approval` | Tidak | Ketua meluluskan atau memulangkan; penyedia boleh menarik balik |
+| Returned | `returned` | Ya | Betulkan dan hantar semula, atau batal |
+| Approved | `approved` | Tidak | Rekod penghantaran; Ketua boleh membatalkan kelulusan |
+| Sent | `sent` | Tidak | Arkib. Pembetulan dibuat melalui surat baharu |
+| Archived | `archived` | Tidak | - |
+| Cancelled | `cancelled` | Tidak | Nombornya, jika ada, boleh digunakan semula |
 
-1. Admin atau Pegawai menyediakan draf, memuat naik PDF dan memilih penerima: jabatan berdaftar, pihak luar, atau kedua-duanya.
-2. Ketua Jabatan meluluskan, atau memulangkan draf dengan catatan.
-3. Nombor surat keluar dijana selepas kelulusan, contohnya `JTM/OUT/2026/0001`.
-4. Surat kepada jabatan berdaftar dihantar terus melalui sistem. Surat kepada pihak luar dihantar secara manual, kemudian Admin merekod tarikh dan cara penghantaran.
+### 4.1 Peraturan surat keluar
 
-Status: `draft`, `pending_approval`, `returned`, `approved`, `sent`, `archived`.
+- Surat diurus oleh penyedianya atau Admin Jabatan. Hanya penyedia boleh menarik balik surat yang menunggu kelulusan.
+- Jika kelulusan dibatalkan, surat mengekalkan nombornya untuk kelulusan seterusnya.
+- Nombor surat keluar yang dibatalkan boleh dipilih oleh Ketua Jabatan semasa meluluskan surat lain dalam tahun yang sama.
+- Tarikh hantar mesti antara tarikh kelulusan dan hari ini.
+- Sebelum diluluskan, surat Biasa hanya dilihat oleh penyedia, Admin dan Ketua Jabatan. Selepas itu semua pengguna jabatan boleh melihatnya.
+- Surat Sulit hanya dilihat oleh penyedia dan Ketua Jabatan.
+- PDF yang diganti disimpan dan hanya dilihat oleh penyedia, Admin dan Ketua Jabatan.
+- Hanya jabatan yang aktif serta mempunyai Admin dan Ketua Jabatan boleh dipilih sebagai penerima.
 
 ## 5. Komunikasi antara jabatan *(cadangan)*
 
@@ -154,7 +168,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 |---|---|---|
 | `departments` | Jabatan berdaftar | `code` (unik), `name`, `is_active` |
 | `users` | Akaun pengguna | `department_id`, `name`, `username` (unik), `email` (unik, pilihan), `password_hash`, `role`, `is_active`, `must_change_password`, `locale` |
-| `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, medan bahagian 6, `status`, `version`, `cancel_reason`, `replaces_letter_id`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
+| `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, medan bahagian 6, `sent_date`, `sent_method`, `status`, `version`, `cancel_reason`, `replaces_letter_id`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
 | `letter_recipients` | Penerima surat keluar | `letter_id`, `department_id` atau `external_name`, `status`, `incoming_letter_id`, `reject_reason`, `received_at` |
 | `letter_assignments` | Tugasan setiap pegawai | `letter_id`, `officer_id`, `assigned_by`, `instruction`, `due_date`, `status`, `completed_at` |
 | `letter_history` | Sejarah perubahan surat | `letter_id`, `user_id`, `action`, `note`, `changes` |
@@ -174,7 +188,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 1. Jadual, log masuk, peranan, pengurusan jabatan dan pengguna. **Siap di localhost.**
 2. Pendaftaran surat masuk, lampiran PDF, nombor pendaftaran dan audit. **Siap di localhost.**
 3. Semakan, pengagihan dan tindakan pegawai. **Siap di localhost.**
-4. Surat keluar dan kelulusan.
+4. Surat keluar dan kelulusan. **Siap di localhost.**
 5. Penghantaran, penerimaan dan balasan antara jabatan.
 6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat.
 7. Carian penuh, dashboard mengikut peranan, laporan dan eksport.

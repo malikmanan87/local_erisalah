@@ -17,10 +17,9 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('incoming-letters/(:num)', 'IncomingLetters::show/$1');
     $routes->get('incoming-letters/(:num)/attachments/(:num)', 'IncomingLetters::attachment/$1/$2');
 
-    // Template pages with sample data, until outgoing letters are built.
-    $routes->get('outgoing-letters', 'Letters::index/outgoing');
-    $routes->get('outgoing-letters/create', 'Letters::create/outgoing');
-    $routes->get('outgoing-letters/(:num)', 'Letters::show/outgoing/$1');
+    $routes->get('outgoing-letters', 'OutgoingLetters::index');
+    $routes->get('outgoing-letters/(:num)', 'OutgoingLetters::show/$1');
+    $routes->get('outgoing-letters/(:num)/attachments/(:num)', 'OutgoingLetters::attachment/$1/$2');
 });
 
 $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_admin']], static function (RouteCollection $routes): void {
@@ -40,6 +39,25 @@ $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_head']
     $routes->post('(:num)/recall', 'LetterReviews::recall/$1');
     $routes->post('(:num)/reopen', 'LetterReviews::reopen/$1');
     $routes->post('(:num)/declassify', 'LetterReviews::declassify/$1');
+});
+
+// Officers can only change letters they prepared; OutgoingLetters::findManaged() checks this.
+$routes->group('outgoing-letters', ['filter' => ['auth', 'role:department_admin,officer']], static function (RouteCollection $routes): void {
+    $routes->get('create', 'OutgoingLetters::create');
+    $routes->post('/', 'OutgoingLetters::store');
+    $routes->get('(:num)/edit', 'OutgoingLetters::edit/$1');
+    $routes->post('(:num)', 'OutgoingLetters::update/$1');
+    $routes->post('(:num)/submit', 'OutgoingLetters::submit/$1');
+    $routes->post('(:num)/withdraw', 'OutgoingLetters::withdraw/$1');
+    $routes->post('(:num)/sent', 'OutgoingLetters::markSent/$1');
+    $routes->post('(:num)/archive', 'OutgoingLetters::archive/$1');
+    $routes->post('(:num)/cancel', 'OutgoingLetters::cancel/$1');
+});
+
+$routes->group('outgoing-letters', ['filter' => ['auth', 'role:department_head']], static function (RouteCollection $routes): void {
+    $routes->post('(:num)/approve', 'OutgoingReviews::approve/$1');
+    $routes->post('(:num)/return', 'OutgoingReviews::sendBack/$1');
+    $routes->post('(:num)/revoke', 'OutgoingReviews::revoke/$1');
 });
 
 foreach (['departments' => 'super_admin', 'users' => 'super_admin,department_admin'] as $path => $roles) {

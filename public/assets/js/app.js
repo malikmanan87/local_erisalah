@@ -12,14 +12,8 @@
         if (e.key === 'Escape') body.classList.remove('menu-open');
     });
 
-    // Template forms have no save route yet.
-    const toast = document.querySelector('[data-toast]');
-    let toastTimer;
-    const hideToastLater = () => {
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { toast.hidden = true; }, 5000);
-    };
-    if (toast && !toast.hidden) hideToastLater();
+    const toast = document.querySelector('[data-toast]:not([hidden])');
+    if (toast) setTimeout(() => { toast.hidden = true; }, 5000);
 
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
         form.addEventListener('submit', (e) => {
@@ -46,15 +40,6 @@
     const account = document.querySelector('.account');
     document.addEventListener('click', (e) => {
         if (account?.open && !account.contains(e.target)) account.open = false;
-    });
-
-    document.querySelectorAll('form[data-template-form]').forEach((form) => {
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            toast.textContent = toast.dataset.templateText;
-            toast.hidden = false;
-            hideToastLater();
-        });
     });
 
     const chart = document.querySelector('[data-chart]');
