@@ -2,7 +2,7 @@
 
 Sistem web yang dibina dengan CodeIgniter 4 dan MySQL. Dokumen ini ialah peraturan rasmi pembangunan sistem. Baca dahulu sebelum menulis kod, dan kemas kini dokumen ini apabila sesuatu keputusan berubah.
 
-**Status semasa:** Fasa 5: pendaftaran surat masuk siap di localhost; seterusnya semakan dan pengagihan oleh Ketua Jabatan. Keperluan sistem: [docs/requirements.md](docs/requirements.md). Lihat [Pelan pembangunan](#3-pelan-pembangunan).
+**Dokumen:** [Keperluan sistem](docs/requirements.md) | [Pelan pembangunan dan status semasa](docs/planning.md)
 
 > **WAJIB:** Setiap perubahan mesti mengikut lima langkah dalam [2.8 Aliran kerja perubahan](#28-aliran-kerja-perubahan-wajib). Deploy ke Live Server tanpa kebenaran adalah dilarang.
 
@@ -41,6 +41,7 @@ erisalah/
 │   └── assets/          css, js, img
 ├── writable/            Log, cache, sesi, muat naik
 ├── tests/
+├── docs/                requirements.md dan planning.md
 ├── .env                 Tetapan tempatan (jangan kongsi)
 └── README.md
 ```
@@ -172,60 +173,8 @@ Localhost → Git → README → Kebenaran → Live Server
 > **Arahan rclone: BELUM DITETAPKAN.** Arahan rasmi akan diberikan oleh pemilik sistem selepas sistem siap di localhost. Jangan reka atau jalankan arahan rclone sebelum itu.
 
 ## 3. Pelan pembangunan
-Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak dan dipersetujui.
 
-### Fasa 0: Peraturan
-- [x] Cipta `README.md`
-- [x] Semak dan sahkan peraturan
-
-### Fasa 1: Pemasangan
-- [x] Pasang PHP 8.4, MySQL 8.0.46 dan Composer secara berasingan daripada XAMPP
-- [x] Semak versi PHP di Live (8.4.25)
-- [x] Semak versi pangkalan data di Live (MySQL 8.0.46)
-- [ ] Semak sambungan PHP dan pelayan web di Live
-- [x] Pasang CodeIgniter 4.7.7 dalam folder `erisalah`
-- [x] Cipta pangkalan data `erisalah_db`
-- [x] Sediakan Git, `.gitignore` dan sambungan ke repo GitHub
-- [x] Sediakan `.env` (URL, pangkalan data, mod pembangunan)
-- [x] Pastikan halaman utama dan sambungan pangkalan data berfungsi
-
-### Fasa 2: Template
-- [x] Terima contoh template
-- [x] Kenal pasti warna, fon, susun atur dan komponen
-- [x] Bina layout utama dan partials
-- [x] Bina halaman contoh: papan pemuka, senarai, borang, butiran, log masuk
-- [x] Semak pada telefon dan komputer
-- [ ] Pengesahan template oleh pemilik sistem
-
-### Fasa 3: Keperluan dan reka bentuk data
-- [x] Senaraikan modul dan peranan pengguna
-- [x] Reka jadual dan hubungan (cadangan)
-- [ ] Pengesahan reka bentuk oleh pemilik sistem
-- [x] Tulis migration dan seeder untuk jabatan, pengguna dan audit
-- [x] Tulis migration untuk jadual surat, lampiran dan nombor siri
-- [ ] Tulis migration untuk tugasan, penerima dan notifikasi
-
-### Fasa 4: Log masuk dan kawalan akses
-- [x] Log masuk dan log keluar
-- [x] Filter log masuk dan peranan
-- [x] Pengurusan jabatan dan pengguna
-
-### Fasa 5: Modul utama
-Bina satu modul pada satu masa, mengikut langkah di bahagian 4.
-
-- [x] Pendaftaran surat masuk, PDF, nombor pendaftaran dan audit
-- [ ] Semakan, pengagihan dan tindakan pegawai
-- [ ] Surat keluar dan kelulusan
-- [ ] Penghantaran antara jabatan
-- [ ] Notifikasi dan peringatan
-- [ ] Carian penuh, laporan dan eksport
-
-### Fasa 6: Ujian dan pelancaran
-- [ ] Uji semua fungsi dan peranan
-- [ ] Semak senarai keselamatan 2.6
-- [ ] Sediakan sandaran pangkalan data
-- [ ] Terima arahan rasmi rclone daripada pemilik sistem
-- [ ] Dapatkan kebenaran (**YA**) dan deploy ke `10.0.20.105` mengikut 2.8
+Pelan, status setiap fasa dan perkara yang masih menunggu disimpan dalam [docs/planning.md](docs/planning.md). Kemas kini fail itu apabila sesuatu kerja siap.
 
 ## 4. Langkah membina setiap modul
 
@@ -236,7 +185,7 @@ Bina satu modul pada satu masa, mengikut langkah di bahagian 4.
 5. Bina Controller.
 6. Bina View menggunakan layout utama.
 7. Uji: data betul, data salah, dan pengguna tanpa kebenaran.
-8. Ikut aliran kerja 2.8, kemudian tandakan siap dalam pelan di atas.
+8. Ikut aliran kerja 2.8, kemudian tandakan siap dalam [docs/planning.md](docs/planning.md).
 
 ## 5. Persekitaran tempatan
 

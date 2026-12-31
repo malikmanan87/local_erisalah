@@ -1,0 +1,71 @@
+# Pelan pembangunan eRisalah
+
+**Status semasa:** Fasa 5. Semakan dan pengagihan surat masuk siap di localhost; seterusnya tindakan pegawai.
+
+Peraturan pembangunan: [README.md](../README.md). Keperluan sistem: [requirements.md](requirements.md).
+
+Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak dan dipersetujui.
+
+## Fasa 0: Peraturan
+- [x] Cipta `README.md`
+- [x] Semak dan sahkan peraturan
+
+## Fasa 1: Pemasangan
+- [x] Pasang PHP 8.4, MySQL 8.0.46 dan Composer secara berasingan daripada XAMPP
+- [x] Semak versi PHP di Live (8.4.25)
+- [x] Semak versi pangkalan data di Live (MySQL 8.0.46)
+- [ ] Semak sambungan PHP dan pelayan web di Live
+- [x] Pasang CodeIgniter 4.7.7 dalam folder `erisalah`
+- [x] Cipta pangkalan data `erisalah_db`
+- [x] Sediakan Git, `.gitignore` dan sambungan ke repo GitHub
+- [x] Sediakan `.env` (URL, pangkalan data, mod pembangunan)
+- [x] Pastikan halaman utama dan sambungan pangkalan data berfungsi
+
+## Fasa 2: Template
+- [x] Terima contoh template
+- [x] Kenal pasti warna, fon, susun atur dan komponen
+- [x] Bina layout utama dan partials
+- [x] Bina halaman contoh: papan pemuka, senarai, borang, butiran, log masuk
+- [x] Semak pada telefon dan komputer
+- [ ] Pengesahan template oleh pemilik sistem
+
+## Fasa 3: Keperluan dan reka bentuk data
+- [x] Senaraikan modul dan peranan pengguna
+- [x] Reka jadual dan hubungan (cadangan)
+- [ ] Pengesahan reka bentuk oleh pemilik sistem
+- [x] Tulis migration dan seeder untuk jabatan, pengguna dan audit
+- [x] Tulis migration untuk jadual surat, lampiran dan nombor siri
+- [x] Tulis migration untuk tugasan dan sejarah surat
+- [ ] Tulis migration untuk catatan pegawai, penerima dan notifikasi
+
+## Fasa 4: Log masuk dan kawalan akses
+- [x] Log masuk dan log keluar
+- [x] Filter log masuk dan peranan
+- [x] Pengurusan jabatan dan pengguna
+
+## Fasa 5: Modul utama
+Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-langkah-membina-setiap-modul).
+
+- [x] Pendaftaran surat masuk, PDF, nombor pendaftaran dan audit
+- [x] Kemas kini, batal dan guna semula nombor surat masuk (RBM-024)
+- [x] Semakan, pemulangan dan pengagihan oleh Ketua Jabatan (RBM-024)
+- [ ] Tindakan pegawai
+- [ ] Surat keluar, kelulusan dan had kemas kini
+- [ ] Penghantaran antara jabatan
+- [ ] Notifikasi dan peringatan
+- [ ] Carian penuh, laporan dan eksport
+
+## Fasa 6: Ujian dan pelancaran
+- [ ] Uji semua fungsi dan peranan
+- [ ] Semak senarai [keselamatan 2.6](../README.md#26-keselamatan)
+- [ ] Sediakan sandaran pangkalan data
+- [ ] Terima arahan rasmi rclone daripada pemilik sistem
+- [ ] Dapatkan kebenaran (**YA**) dan deploy ke `10.0.20.105` mengikut [README 2.8](../README.md#28-aliran-kerja-perubahan-wajib)
+
+## Menunggu daripada pemilik sistem
+
+- Pengesahan template
+- Format nombor surat yang muktamad
+- Senarai jabatan sebenar
+- Semakan Live: sambungan PHP, Apache atau Nginx, dan had muat naik PHP
+- Arahan rasmi rclone, selepas sistem siap di localhost
