@@ -37,7 +37,7 @@ $text   = static function (string $field, ?string $value) use ($groups): string 
         <ol class="history">
             <?php foreach ($history as $entry): ?>
                 <li>
-                    <p><strong><?= lang('App.history.' . $entry['action']) ?></strong> <small><?= esc($entry['user_name']) ?>, <?= esc(format_date($entry['created_at'])) ?> <?= esc(substr($entry['created_at'], 11, 5)) ?></small></p>
+                    <p><strong><?= lang('App.history.' . $entry['action']) ?></strong> <small><?= esc($entry['user_name']) ?><?= $entry['acting'] ? ' (' . lang('App.acting.role') . ')' : '' ?>, <?= esc(format_date($entry['created_at'])) ?> <?= esc(substr($entry['created_at'], 11, 5)) ?></small></p>
                     <?php if ($entry['note'] !== null): ?><p><?= nl2br(esc($entry['note'])) ?></p><?php endif ?>
                     <?php if ($entry['changes'] !== []): ?>
                         <ul>

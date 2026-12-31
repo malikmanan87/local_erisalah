@@ -34,7 +34,8 @@
                         <div class="update">
                             <small><?= esc(format_date($update['created_at'])) ?> <?= esc(substr($update['created_at'], 11, 5)) ?>, <?= esc(match (true) {
                                 $update['status'] === 'transferred'             => lang('App.letters.transferredBy', [$update['author_name']]),
-                                $update['author_role'] === 'department_head'    => lang('App.letters.reopenedBy', [$update['author_name']]),
+                                // Before RBM-042 these notes had the status of the part.
+                                $update['status'] === 'reopened' || $update['author_role'] === 'department_head' => lang('App.letters.reopenedBy', [$update['author_name']]),
                                 // Written by whoever had this part before it was transferred.
                                 $update['user_id'] !== $assignment['officer_id'] => $update['author_name'] . ', ' . status_label($update['status']),
                                 $update['status'] === 'remark'                  => lang('App.letters.remark'),

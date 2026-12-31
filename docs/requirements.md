@@ -39,10 +39,19 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 | Pegawai | `officer` | Ambil tindakan ke atas surat yang ditugaskan, tugaskan pula kepada pegawai lain atau pemerhati, sediakan draf surat keluar |
 | Viewer | `viewer` | Lihat surat Biasa jabatannya. Bagi surat yang ditugaskan kepadanya, termasuk Sulit: tulis remark dan lampirkan PDF sahaja. Tidak boleh mengubah status tindakan atau menugaskan orang lain |
 
-- Lebih daripada seorang boleh memegang peranan Ketua Jabatan dalam satu jabatan, untuk pegawai yang diberi kuasa atau pemangku *(cadangan)*.
+- Lebih daripada seorang boleh memegang peranan Ketua Jabatan dalam satu jabatan. Untuk ketiadaan sementara, pemangku Ketua dilantik (bahagian 2.1).
 - Setiap jabatan hanya melihat rekodnya sendiri. Semakan ini dibuat di pelayan bagi setiap permintaan.
 - Surat Sulit hanya dilihat oleh pendaftar, Ketua Jabatan dan mereka yang ditugaskan.
 - Jabatan boleh menerima surat hanya jika ia aktif dan mempunyai sekurang-kurangnya seorang Admin dan seorang Ketua Jabatan *(cadangan)*.
+
+### 2.1 Pemangku Ketua
+
+- Ketua Jabatan melantik seorang pegawai aktif jabatannya dengan hari pertama dan hari terakhir, maksimum satu tahun. Super Admin boleh melantik bagi mana-mana jabatan. Admin Jabatan dan pemangku tidak boleh melantik.
+- Hanya seorang boleh memangku pada satu masa. Kuasa bermula dan tamat secara automatik, dan boleh ditamatkan awal.
+- Pemangku menggunakan akaunnya sendiri dan mempunyai kuasa Ketua, termasuk surat Sulit, laporan dan notifikasi Ketua. Tugasnya sebagai pegawai kekal. Ketua masih boleh bertindak.
+- Pemangku tidak boleh meluluskan, memulangkan atau membatalkan kelulusan surat keluar yang disediakannya sendiri.
+- Selepas tamat, akses kepada surat Sulit kembali seperti biasa. Kuasa juga terhenti jika akaun dinyahaktifkan, bertukar peranan atau berpindah jabatan.
+- Tindakan sebagai pemangku ditanda dalam sejarah surat. Pelantikan dan penamatan direkod dalam `audit_logs`.
 
 ## 3. Aliran surat masuk
 
@@ -266,9 +275,10 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 | `system_settings` | Tetapan sistem, satu baris | `organization_name`, `logo_file`, `default_locale`, `max_file_mb` dan tetapan untuk jabatan baharu |
 | `department_settings` | Tetapan setiap jabatan | `department_id`, `incoming_format`, `outgoing_format`, `reference_format`, `number_digits`, `restart_yearly`, `due_days` |
 | `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, `running_no`, `number_base`, `number_year`, medan bahagian 6, `sent_date`, `sent_method`, `status`, `version`, `cancel_reason`, `replaces_letter_id`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
+| `acting_heads` | Pelantikan pemangku Ketua | `department_id`, `user_id`, `starts_on`, `ends_on`, `appointed_by`, `ended_at`, `ended_by` |
 | `letter_recipients` | Penerima surat keluar | `letter_id`, `department_id` atau `external_name`, `status`, `incoming_letter_id`, `reject_reason`, `handled_by`, `handled_at` |
 | `letter_assignments` | Tugasan setiap pegawai atau pemerhati | `letter_id`, `parent_id` (tugasan pegawai yang memberinya; kosong jika daripada Ketua), `officer_id` (penerima), `assigned_by`, `instruction`, `due_date`, `status`, `completed_at` |
-| `letter_history` | Sejarah perubahan surat | `letter_id`, `user_id`, `action`, `note`, `changes` |
+| `letter_history` | Sejarah perubahan surat | `letter_id`, `user_id`, `action`, `acting`, `note`, `changes` |
 | `assignment_updates` | Catatan dan perubahan status | `assignment_id`, `user_id`, `note`, `status` |
 | `attachments` | Maklumat fail | `letter_id`, `assignment_update_id`, `original_name`, `stored_name`, `size`, `sha256`, `uploaded_by`, `replaced_at` |
 | `notifications` | Notifikasi dalam sistem | `user_id`, `department_id`, `letter_id`, `type`, `path`, `due_date`, `read_at` |

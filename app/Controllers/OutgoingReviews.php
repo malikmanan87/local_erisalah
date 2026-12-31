@@ -9,6 +9,16 @@ use CodeIgniter\HTTP\RedirectResponse;
  */
 class OutgoingReviews extends OutgoingLetterController
 {
+    /**
+     * Whoever prepared a letter does not decide about it as acting head.
+     */
+    protected function apply(array $letter, string $message, callable $action): RedirectResponse
+    {
+        return service('currentUser')->isActing() && (int) $letter['created_by'] === service('currentUser')->id()
+            ? $this->refuse($letter, ['conflict' => lang('App.acting.ownLetter')])
+            : parent::apply($letter, $message, $action);
+    }
+
     public function approve(string $id): RedirectResponse
     {
         $reuseId = (int) $this->postText('reuse_letter_id') ?: null;

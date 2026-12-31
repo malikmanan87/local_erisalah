@@ -3,6 +3,7 @@
 namespace App\Libraries;
 
 use App\Enums\Role;
+use App\Models\ActingHeadModel;
 use App\Models\LetterModel;
 use App\Models\NotificationModel;
 use App\Models\UserModel;
@@ -35,7 +36,12 @@ class Notifications
         $letter = $this->db->table('letters')->select('id, department_id, direction')->where('id', $letterId)->get()->getRowArray();
         $roles  = array_column(array_filter($to, static fn (mixed $t): bool => $t instanceof Role), 'value');
         $ids    = array_filter($to, static fn (mixed $t): bool => ! $t instanceof Role);
-        $users  = model(UserModel::class, false)
+
+        if (in_array(Role::DepartmentHead, $to, true)) {
+            $ids[] = model(ActingHeadModel::class, false)->current((int) $letter['department_id'])['user_id'] ?? 0;
+        }
+
+        $users = model(UserModel::class, false)->select('users.*')->withActing()
             ->where(['department_id' => $letter['department_id'], 'is_active' => 1, 'id !=' => (int) $actor['id']])
             ->groupStart()->whereIn('id', $ids ?: [0])->orWhereIn('role', $roles ?: [''])->groupEnd()
             ->findAll();
@@ -111,6 +117,16 @@ class Notifications
     }
 
     /**
+     * What a person was told as acting head no longer concerns them afterwards.
+     */
+    public function forgetHeadTasks(int $userId): void
+    {
+        $this->db->table('notifications')->where(['user_id' => $userId, 'read_at' => null])
+            ->whereIn('type', ['review_needed', 'approval_needed', 'letter_overdue', 'holder_unavailable'])
+            ->update(['read_at' => date('Y-m-d H:i:s')]);
+    }
+
+    /**
      * Made when the user comes in, so no scheduled task is needed. Each reminder is made once per due date.
      *
      * @param array<string, mixed> $user
@@ -139,7 +155,9 @@ class Notifications
             }, $user, (int) $task['letter_id'], 'incoming-letters/' . $task['letter_id'], $task['due_date']);
         }
 
-        if ($user['role'] === Role::DepartmentHead->value) {
+        if (! UserModel::isHead($user)) {
+            $this->forgetHeadTasks((int) $user['id']);
+        } else {
             $late = $this->db->table('letter_assignments')->select('letter_id, MIN(letter_assignments.due_date) AS due_date')
                 ->join('letters', 'letters.id = letter_assignments.letter_id')
                 ->where(['letters.department_id' => $user['department_id'], 'letter_assignments.status !=' => 'completed', 'letter_assignments.due_date <' => $today])

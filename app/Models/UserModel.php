@@ -45,7 +45,7 @@ class UserModel extends Model
      */
     public function findUsable(string $field, int|string $value): ?array
     {
-        return $this->withDepartment()
+        return $this->withDepartment()->withActing()
             ->where('users.' . $field, $value)
             ->where('users.is_active', 1)
             ->groupStart()
@@ -85,6 +85,35 @@ class UserModel extends Model
     {
         return $this->select('users.*, departments.name AS department_name, departments.code AS department_code')
             ->join('departments', 'departments.id = users.department_id', 'left');
+    }
+
+    /**
+     * Adds "acting_until", the last day on which this officer acts as head, or null when they do not today.
+     */
+    public function withActing(): static
+    {
+        $today = $this->db->escape(date('Y-m-d'));
+
+        return $this->select("(SELECT MAX(a.ends_on) FROM acting_heads a WHERE a.user_id = users.id AND a.department_id = users.department_id
+                AND a.ended_at IS NULL AND {$today} BETWEEN a.starts_on AND a.ends_on AND users.role = 'officer') AS acting_until", false);
+    }
+
+    /**
+     * @param array<string, mixed> $user From withActing()
+     */
+    public static function isActing(array $user): bool
+    {
+        return isset($user['acting_until']);
+    }
+
+    /**
+     * May do what a head does, and see what a head sees.
+     *
+     * @param array<string, mixed> $user From withActing()
+     */
+    public static function isHead(array $user): bool
+    {
+        return $user['role'] === Role::DepartmentHead->value || self::isActing($user);
     }
 
     /**

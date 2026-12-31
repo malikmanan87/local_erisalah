@@ -81,7 +81,7 @@ class LetterModel extends Model
 
         $this->where('letters.department_id', (int) $user['department_id']);
 
-        if ($user['role'] !== Role::DepartmentHead->value) {
+        if (! UserModel::isHead($user)) {
             $this->groupStart()
                 ->where('letters.confidentiality', 'normal')
                 ->orWhere('letters.created_by', (int) $user['id'])
@@ -174,7 +174,7 @@ class LetterModel extends Model
 
         $this->where('letters.department_id', (int) $user['department_id']);
 
-        if ($user['role'] === Role::DepartmentHead->value) {
+        if (UserModel::isHead($user)) {
             return $this;
         }
 
@@ -224,6 +224,13 @@ class LetterModel extends Model
      */
     public function outgoingWaiting(array $user): array
     {
+        // An acting head approves the letters of others and still looks after their own.
+        if (UserModel::isActing($user)) {
+            $pending = $this->outgoingFor($user)->where(['letters.status' => 'pending_approval', 'letters.created_by !=' => (int) $user['id']])->countAllResults();
+
+            return array_filter(['pending_approval' => $pending]) + $this->outgoingWaiting(['acting_until' => null] + $user);
+        }
+
         $statuses = match ($user['role']) {
             Role::DepartmentHead->value                         => ['pending_approval'],
             Role::DepartmentAdmin->value, Role::Officer->value  => ['returned', 'approved'],

@@ -65,6 +65,7 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Tukar pegawai bagi tugasan yang belum selesai (RBM-039)
 - [x] PDF dipaparkan dalam tetingkap di halaman yang sama (RBM-040)
 - [x] Carian penuh, laporan dan eksport ke Excel (RBM-041)
+- [x] Pemangku Ketua semasa Ketua tiada (RBM-042)
 - [ ] Kod QR, sandaran berkala dan e-mel
 
 ## Fasa 6: Ujian dan pelancaran

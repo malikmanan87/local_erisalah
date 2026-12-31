@@ -80,6 +80,13 @@ $routes->group('reports', ['filter' => ['auth', 'role:super_admin,department_adm
     $routes->get('export', 'Reports::export');
 });
 
+// Not for someone who only acts as head; ActingHeads::departmentOrFail() checks this.
+$routes->group('acting-heads', ['filter' => ['auth', 'role:super_admin,department_head']], static function (RouteCollection $routes): void {
+    $routes->get('/', 'ActingHeads::index');
+    $routes->post('/', 'ActingHeads::store');
+    $routes->post('(:num)/stop', 'ActingHeads::stop/$1');
+});
+
 $routes->group('settings', ['filter' => ['auth', 'role:department_admin']], static function (RouteCollection $routes): void {
     $routes->get('/', 'Settings::index');
     $routes->post('/', 'Settings::update');

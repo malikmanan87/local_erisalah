@@ -1,6 +1,9 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
+<?php if ($acting !== null): ?>
+    <p class="notice"><?= esc(service('currentUser')->isActing() ? lang('App.acting.youAct', [format_date($acting['ends_on'])]) : lang('App.acting.someoneActs', [$acting['name'], format_date($acting['ends_on'])])) ?></p>
+<?php endif ?>
 <div class="dashboard-grid">
     <div class="column">
         <section class="banner">
@@ -68,7 +71,7 @@
             <div class="waiting">
                 <h2><?= lang('App.letters.outgoing.plural') ?></h2>
                 <?php foreach ($waiting as $waitingStatus => $count): ?>
-                    <p><a href="<?= site_url('outgoing-letters?status=' . $waitingStatus . ($isOfficer ? '&mine=1' : '')) ?>"><?= esc(lang('App.dashboard.waiting.' . $waitingStatus, [$count])) ?></a></p>
+                    <p><a href="<?= site_url('outgoing-letters?status=' . $waitingStatus . ($isOfficer && $waitingStatus !== 'pending_approval' ? '&mine=1' : '')) ?>"><?= esc(lang('App.dashboard.waiting.' . $waitingStatus, [$count])) ?></a></p>
                 <?php endforeach ?>
             </div>
         <?php endif ?>

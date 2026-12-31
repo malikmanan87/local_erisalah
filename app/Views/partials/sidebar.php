@@ -50,6 +50,11 @@ if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin)) {
                 <span class="menu-icon"><?= icon('report') ?></span><span class="label"><?= lang('App.reports.title') ?></span>
             </a>
         <?php endif ?>
+        <?php if (service('currentUser')->get()['role'] === Role::DepartmentHead->value): ?>
+            <a class="nav-item <?= $path === 'acting-heads' ? 'active' : '' ?>" href="<?= site_url('acting-heads') ?>" title="<?= esc(lang('App.acting.title'), 'attr') ?>">
+                <span class="menu-icon"><?= icon('users') ?></span><span class="label"><?= lang('App.acting.title') ?></span>
+            </a>
+        <?php endif ?>
         <?php if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin)): ?>
             <?php $settingsPath = service('currentUser')->is(Role::SuperAdmin) ? 'admin/settings' : 'settings'; ?>
             <a class="nav-item <?= $path === $settingsPath ? 'active' : '' ?>" href="<?= site_url($settingsPath) ?>" title="<?= esc(lang('App.nav.settings'), 'attr') ?>">

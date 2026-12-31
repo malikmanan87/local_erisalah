@@ -194,12 +194,14 @@ class OutgoingLetters extends OutgoingLetterController
         $letter = $this->findOrFail($id);
         $isHead = service('currentUser')->is(Role::DepartmentHead);
         $manage = $this->manages($letter);
+        // An acting head does not decide about their own letters.
+        $own    = service('currentUser')->isActing() && (int) $letter['created_by'] === (int) $user['id'];
 
         model(AuditLogModel::class)->record('letter_viewed', $user, 'letter', (int) $letter['id']);
         model(NotificationModel::class)->markRead($user, (int) $letter['id']);
 
         $attachments = model(AttachmentModel::class)->where('letter_id', $letter['id'])->orderBy('id', 'DESC')->findAll();
-        $canApprove  = $isHead && $letter['status'] === 'pending_approval';
+        $canApprove  = $isHead && ! $own && $letter['status'] === 'pending_approval';
         $newer       = model(LetterModel::class)->select('id')->where('replaces_letter_id', $letter['id'])->first();
 
         $recipients  = model(LetterRecipientModel::class)->forLetter((int) $letter['id']);
@@ -223,7 +225,8 @@ class OutgoingLetters extends OutgoingLetterController
             'canArchive'  => $manage && $letter['status'] === 'sent',
             'canRenumber' => $letter['status'] === 'approved' && $letter['number_base'] !== null && service('currentUser')->is(Role::DepartmentAdmin, Role::DepartmentHead),
             'canApprove'  => $canApprove,
-            'canRevoke'   => $isHead && $letter['status'] === 'approved',
+            'canRevoke'   => $isHead && ! $own && $letter['status'] === 'approved',
+            'needsHead'   => $own && $letter['status'] === 'pending_approval',
             'reusable'    => $canApprove && $letter['registration_no'] === null ? model(LetterModel::class)->reusableNumbers($user, 'outgoing') : [],
         ]);
     }

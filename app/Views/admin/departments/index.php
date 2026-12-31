@@ -32,6 +32,7 @@
                             <td>
                                 <div class="row-actions">
                                     <a href="<?= site_url("admin/departments/{$d['id']}/edit") ?>"><?= lang('App.common.edit') ?></a>
+                                    <a href="<?= site_url("acting-heads?department={$d['id']}") ?>"><?= lang('App.acting.title') ?></a>
                                     <form method="post" action="<?= site_url("admin/departments/{$d['id']}/toggle") ?>">
                                         <?= csrf_field() ?>
                                         <button class="link-button" type="submit"><?= lang($d['is_active'] ? 'App.common.deactivate' : 'App.common.activate') ?></button>

@@ -112,6 +112,8 @@ a { color: var(--blue); }
 .stat p { color: var(--text-muted); font-size: 13px; line-height: 1.4; }
 .stat strong { display: block; color: var(--text); font-size: 25px; font-weight: 600; line-height: 1.25; }
 
+.notice { margin-bottom: 26px; padding: 14px 20px; border-left: 4px solid var(--blue); border-radius: 8px; background: var(--blue-soft); }
+.card .notice { margin: 24px 0 0; }
 .full-row { grid-column: 1 / -1; min-width: 0; }
 
 /* Right panel */

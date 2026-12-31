@@ -3,6 +3,7 @@
 namespace App\Libraries;
 
 use App\Enums\Role;
+use App\Models\UserModel;
 
 /**
  * The logged-in user for this request. Filled by AuthFilter, which reloads it from the
@@ -36,8 +37,17 @@ class CurrentUser
         return $this->user === null ? null : (int) $this->user['id'];
     }
 
+    /**
+     * An officer who acts as head is both.
+     */
     public function is(Role ...$roles): bool
     {
-        return $this->user !== null && in_array(Role::from($this->user['role']), $roles, true);
+        return $this->user !== null && (in_array(Role::from($this->user['role']), $roles, true)
+            || ($this->isActing() && in_array(Role::DepartmentHead, $roles, true)));
+    }
+
+    public function isActing(): bool
+    {
+        return $this->user !== null && UserModel::isActing($this->user);
     }
 }

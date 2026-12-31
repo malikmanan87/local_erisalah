@@ -61,6 +61,7 @@ $version   = '<input type="hidden" name="version" value="' . (int) $letter['vers
         </div>
         <?= view('outgoing_letters/note_form', ['letter' => $letter, 'action' => 'cancel', 'name' => 'reason', 'summary' => lang('App.letters.cancelLetter'), 'label' => lang('App.letters.cancelReason'), 'hint' => lang('App.letters.outgoing.cancelHint'), 'button' => lang('App.letters.confirmCancel')]) ?>
     <?php endif ?>
+    <?php if ($needsHead): ?><p class="notice"><?= lang('App.acting.ownLetter') ?></p><?php endif ?>
     <?php if ($canWithdraw): ?>
         <form class="inline-form" method="post" action="<?= $letterUrl ?>/withdraw" data-submit-once>
             <?= csrf_field() ?><?= $version ?>

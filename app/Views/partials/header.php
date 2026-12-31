@@ -18,7 +18,7 @@ $unread  = model(\App\Models\NotificationModel::class)->countUnread($account);
     <details class="account">
         <summary>
             <span class="avatar" aria-hidden="true"><?= esc(mb_strtoupper(mb_substr($account['name'], 0, 1))) ?></span><?php if ($unread > 0): ?><span class="dot" aria-hidden="true"></span><?php endif ?>
-            <span class="account-text"><?= esc($account['name']) ?><small><?= esc(lang('App.roles.' . $account['role'])) ?><?= $account['department_code'] ? ', ' . esc($account['department_code']) : '' ?></small></span>
+            <span class="account-text"><?= esc($account['name']) ?><small><?= esc(lang(service('currentUser')->isActing() ? 'App.acting.role' : 'App.roles.' . $account['role'])) ?><?= $account['department_code'] ? ', ' . esc($account['department_code']) : '' ?></small></span>
         </summary>
         <div class="account-menu">
             <a href="<?= site_url('notifications') ?>"><?= lang('App.notifications.title') ?><?= $unread > 0 ? " ({$unread})" : '' ?></a>

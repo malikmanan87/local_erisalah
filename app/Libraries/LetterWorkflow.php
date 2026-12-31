@@ -29,7 +29,7 @@ class LetterWorkflow extends LetterChanges
      */
     public function open(array $letter, array $user): bool
     {
-        if ($letter['status'] !== 'new' || $user['role'] !== Role::DepartmentHead->value) {
+        if ($letter['status'] !== 'new' || ! UserModel::isHead($user)) {
             return false;
         }
 
@@ -249,7 +249,7 @@ class LetterWorkflow extends LetterChanges
                 throw new LetterConflict('App.letters.senderClassified');
             }
 
-            $this->history($letter, $user, 'edited', null, [
+            $this->history($letter, $user, 'declassified', null, [
                 ['field' => 'confidentiality', 'old' => $letter['confidentiality'], 'new' => 'normal'],
             ]);
 
@@ -369,7 +369,7 @@ class LetterWorkflow extends LetterChanges
                     $people[] = $assignment['officer_id'];
                     (clone $table)->where('id', $assignment['id'])->update(['status' => 'in_progress', 'completed_at' => null, 'updated_at' => $now]);
                     model(AssignmentUpdateModel::class)->insert([
-                        'assignment_id' => $assignment['id'], 'user_id' => $user['id'], 'status' => 'in_progress', 'note' => $reason, 'created_at' => $now,
+                        'assignment_id' => $assignment['id'], 'user_id' => $user['id'], 'status' => 'reopened', 'note' => $reason, 'created_at' => $now,
                     ]);
                 }
 
