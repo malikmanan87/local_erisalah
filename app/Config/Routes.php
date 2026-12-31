@@ -38,6 +38,7 @@ $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_head']
     $routes->post('(:num)/return', 'LetterReviews::returnToAdmin/$1');
     $routes->post('(:num)/distribute', 'LetterReviews::distribute/$1');
     $routes->post('(:num)/recall', 'LetterReviews::recall/$1');
+    $routes->post('(:num)/reopen', 'LetterReviews::reopen/$1');
     $routes->post('(:num)/declassify', 'LetterReviews::declassify/$1');
 });
 

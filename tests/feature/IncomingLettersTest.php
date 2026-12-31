@@ -537,6 +537,65 @@ final class IncomingLettersTest extends FeatureTestCase
         $this->seeInDatabase('letters', ['id' => $id, 'status' => 'archived']);
     }
 
+    public function testHeadReopensAFinishedPart(): void
+    {
+        [$id, $head, $first] = $this->reviewSetup();
+        $second              = $this->user('officer', $this->department);
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$first['id'], $second['id']]);
+        $this->report($id, $first, 'completed');
+        $this->report($id, $second, 'completed');
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'completed']);
+
+        $this->reopen($id, $head, $first, 'Reply <b>missing</b>');
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'in_progress']);
+        $this->seeInDatabase('letter_assignments', ['officer_id' => $first['id'], 'status' => 'in_progress', 'completed_at' => null]);
+        $this->seeInDatabase('letter_assignments', ['officer_id' => $second['id'], 'status' => 'completed']);
+        $this->seeInDatabase('letter_history', ['letter_id' => $id, 'user_id' => $head['id'], 'action' => 'reopened']);
+        $this->actingAs($first)->get("incoming-letters/{$id}")->assertSee('Reply &lt;b&gt;missing');
+        $this->act($this->admin, $id, 'archive');
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'in_progress']);
+
+        $this->report($id, $first, 'completed');
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'completed']);
+    }
+
+    public function testReopeningIsRefusedWhenNotAllowed(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup();
+        $second                = $this->user('officer', $this->department);
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$officer['id'], $second['id']]);
+        $this->report($id, $officer, 'completed');
+
+        foreach (['', str_repeat('x', 501)] as $reason) {
+            $this->reopen($id, $head, $officer, $reason);
+            $this->assertSame(['reopen_reason'], array_keys(session('errors')));
+        }
+
+        foreach ([$officer, $this->admin, $this->user('viewer', $this->department), $this->user('super_admin')] as $user) {
+            $this->reopen($id, $user, $officer)->assertStatus(403);
+        }
+
+        // An officer who has not finished, an old page, and an officer who has left.
+        $this->reopen($id, $head, $second);
+        $this->assertSame(['conflict' => lang('App.letters.changedMeanwhile')], session('errors'));
+        $this->reopen($id, $head, $officer, changes: ['version' => '1']);
+        $this->assertSame(['conflict' => lang('App.letters.changedMeanwhile')], session('errors'));
+        $this->db->table('users')->update(['is_active' => 0], ['id' => $officer['id']]);
+        $this->reopen($id, $head, $officer);
+        $this->assertSame(['conflict' => lang('App.letters.officerUnavailable')], session('errors'));
+        $this->db->table('users')->update(['is_active' => 1], ['id' => $officer['id']]);
+
+        // An archived letter stays closed.
+        $this->report($id, $second, 'completed');
+        $this->act($this->admin, $id, 'archive');
+        $this->reopen($id, $head, $officer);
+        $this->assertSame(['conflict' => lang('App.letters.changedMeanwhile')], session('errors'));
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'archived']);
+        $this->seeNumRecords(2, 'assignment_updates', []);
+    }
+
     public function testOfficerSeesOwnTasksAndOverdueMark(): void
     {
         [$id, $head, $officer] = $this->reviewSetup(['subject' => 'Assigned letter']);
@@ -565,6 +624,18 @@ final class IncomingLettersTest extends FeatureTestCase
         $this->files->next = $file;
 
         return $this->act($user, $id, 'progress', ['status' => $status, 'progress_note' => $note]);
+    }
+
+    /**
+     * @param array<string, mixed>  $user
+     * @param array<string, mixed>  $officer
+     * @param array<string, string> $changes
+     */
+    private function reopen(int $id, array $user, array $officer, string $reason = 'Closed by mistake', array $changes = []): TestResponse
+    {
+        $assignment = $this->db->table('letter_assignments')->where(['letter_id' => $id, 'officer_id' => $officer['id']])->get()->getRowArray();
+
+        return $this->act($user, $id, 'reopen', $changes + ['assignment_id' => $assignment['id'], 'reopen_reason' => $reason]);
     }
 
     /**

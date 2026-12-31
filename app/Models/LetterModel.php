@@ -18,6 +18,11 @@ class LetterModel extends Model
         'new', 'under_review', 'returned', 'distributed', 'in_progress', 'awaiting_reply', 'completed', 'archived', 'cancelled',
     ];
     public const EDITABLE_STATUSES = ['new', 'under_review', 'returned'];
+
+    /**
+     * An officer's finished part can be reopened until the letter is archived.
+     */
+    public const REOPENABLE_STATUSES = ['in_progress', 'awaiting_reply', 'completed'];
     public const CLOSED_STATUSES   = ['completed', 'archived', 'cancelled'];
 
     protected $table         = 'letters';

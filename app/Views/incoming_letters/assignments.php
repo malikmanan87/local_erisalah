@@ -1,3 +1,4 @@
+<?php $errorFor = (int) old('assignment_id', 0, false); // The officer whose reopen form was refused. ?>
 <?php if ($assignments !== []): ?>
     <section class="card follow-up">
         <h2><?= lang('App.letters.assignedTo') ?></h2>
@@ -11,13 +12,25 @@
                     <div class="badges"><strong><?= esc($assignment['officer_name']) ?></strong> <?= status_badge($assignment['status']) ?><?= $assignment['status'] === 'completed' ? '' : overdue_badge($assignment['due_date']) ?></div>
                     <?php foreach ($updates[(int) $assignment['id']] ?? [] as $update): ?>
                         <div class="update">
-                            <small><?= esc(format_date($update['created_at'])) ?> <?= esc(substr($update['created_at'], 11, 5)) ?>, <?= esc(status_label($update['status'])) ?></small>
+                            <small><?= esc(format_date($update['created_at'])) ?> <?= esc(substr($update['created_at'], 11, 5)) ?>, <?= esc((int) $update['user_id'] === (int) $assignment['officer_id'] ? status_label($update['status']) : lang('App.letters.reopenedBy', [$update['author_name']])) ?></small>
                             <p><?= nl2br(esc($update['note'])) ?></p>
                             <?php if ($update['attachment_id'] !== null): ?>
                                 <a href="<?= site_url("incoming-letters/{$letter['id']}/attachments/{$update['attachment_id']}") ?>" target="_blank" rel="noopener"><?= esc($update['original_name']) ?></a>
                             <?php endif ?>
                         </div>
                     <?php endforeach ?>
+                    <?php if ($canReopen && $assignment['status'] === 'completed'): ?>
+                        <details class="inline-form" <?= $errorFor === (int) $assignment['id'] ? 'open' : '' ?>>
+                            <summary><?= lang('App.letters.reopen') ?></summary>
+                            <form method="post" action="<?= site_url("incoming-letters/{$letter['id']}/reopen") ?>" data-submit-once>
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="version" value="<?= (int) $letter['version'] ?>">
+                                <input type="hidden" name="assignment_id" value="<?= (int) $assignment['id'] ?>">
+                                <label><?= lang('App.letters.reopenReason') ?> *<textarea name="reopen_reason" rows="3" maxlength="500" required><?= $errorFor === (int) $assignment['id'] ? esc(old('reopen_reason', '', false)) : '' ?></textarea><small><?= lang('App.letters.reopenHint') ?></small></label>
+                                <button class="button button-primary" type="submit"><?= lang('App.letters.reopen') ?></button>
+                            </form>
+                        </details>
+                    <?php endif ?>
                 </li>
             <?php endforeach ?>
         </ul>

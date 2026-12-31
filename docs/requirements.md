@@ -93,7 +93,8 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 
 - Setiap pegawai melaporkan bahagiannya sendiri: In progress, Awaiting reply atau Completed. Catatan wajib; satu PDF boleh dilampirkan.
 - Status surat mengikut semua pegawai: Completed jika semuanya selesai; Awaiting reply jika semua yang belum selesai sedang menunggu jawapan; selain itu In progress.
-- Selepas memilih Completed, pegawai tidak boleh melapor lagi.
+- Selepas memilih Completed, pegawai tidak boleh melapor lagi, kecuali Ketua Jabatan membuka semula bahagiannya.
+- Ketua Jabatan boleh membuka semula bahagian seorang pegawai dengan sebab, selagi surat belum diarkibkan dan pegawai itu masih aktif dalam jabatan. Surat kembali kepada In progress; tarikh akhir tidak berubah.
 - Catatan dan dokumen pegawai hanya dilihat oleh Admin, Ketua Jabatan dan pegawai yang ditugaskan.
 - Surat ditanda Overdue apabila tarikh akhir telah lepas dan masih ada pegawai yang belum selesai.
 - Hanya Admin Jabatan boleh mengarkibkan surat, dan hanya selepas ia Completed.

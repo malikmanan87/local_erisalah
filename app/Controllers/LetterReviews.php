@@ -59,6 +59,19 @@ class LetterReviews extends BaseController
             ->recall($letterId, $version, $user));
     }
 
+    public function reopen(string $id): RedirectResponse
+    {
+        $reason     = $this->postText('reopen_reason');
+        $assignment = (int) $this->postText('assignment_id');
+
+        if ($reason === '' || mb_strlen($reason) > 500) {
+            return $this->back($id)->withInput()->with('errors', ['reopen_reason' => lang('App.letters.reasonLength')]);
+        }
+
+        return $this->apply($id, 'App.letters.reopenedMessage', static fn (int $letterId, int $version, array $user) => service('letterWorkflow')
+            ->reopen($letterId, $version, $assignment, $reason, $user));
+    }
+
     public function declassify(string $id): RedirectResponse
     {
         return $this->apply($id, 'App.letters.declassifiedMessage', static fn (int $letterId, int $version, array $user) => service('letterWorkflow')

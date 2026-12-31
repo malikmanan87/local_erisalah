@@ -216,6 +216,7 @@ class IncomingLetters extends BaseController
             'canEdit'     => $current->is(Role::DepartmentAdmin) && in_array($letter['status'], LetterModel::EDITABLE_STATUSES, true),
             'canReview'   => $canReview,
             'canRecall'   => $current->is(Role::DepartmentHead) && $letter['status'] === 'distributed',
+            'canReopen'   => $current->is(Role::DepartmentHead) && in_array($letter['status'], LetterModel::REOPENABLE_STATUSES, true),
             'officers'    => $canReview ? model(UserModel::class)
                 ->where(['department_id' => $user['department_id'], 'role' => Role::Officer->value, 'is_active' => 1])
                 ->orderBy('name')->findAll() : [],

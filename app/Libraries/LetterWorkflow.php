@@ -212,6 +212,44 @@ class LetterWorkflow
     }
 
     /**
+     * The head gives a finished officer their part back, for example when it was closed by mistake.
+     *
+     * @param array<string, mixed> $user
+     */
+    public function reopen(int $id, int $version, int $assignmentId, string $reason, array $user): void
+    {
+        $this->change($id, $version, LetterModel::REOPENABLE_STATUSES, function (array $letter) use ($assignmentId, $reason, $user): array {
+            $table      = $this->db->table('letter_assignments');
+            $assignment = (clone $table)->where(['id' => $assignmentId, 'letter_id' => $letter['id'], 'status' => 'completed'])->get()->getRowArray();
+
+            if ($assignment === null) {
+                throw new LetterConflict('App.letters.changedMeanwhile');
+            }
+
+            $officer = $this->db->table('users')->where([
+                'id' => $assignment['officer_id'], 'department_id' => $letter['department_id'], 'role' => Role::Officer->value, 'is_active' => 1,
+            ])->get()->getRowArray();
+
+            // Nobody could finish the letter again.
+            if ($officer === null) {
+                throw new LetterConflict('App.letters.officerUnavailable');
+            }
+
+            $now = date('Y-m-d H:i:s');
+            $table->where('id', $assignmentId)->update(['status' => 'in_progress', 'completed_at' => null, 'updated_at' => $now]);
+            model(AssignmentUpdateModel::class)->insert([
+                'assignment_id' => $assignmentId, 'user_id' => $user['id'], 'status' => 'in_progress', 'note' => $reason, 'created_at' => $now,
+            ]);
+            $this->history($letter, $user, 'reopened', $reason, [
+                ['field' => 'officers', 'old' => null, 'new' => $officer['name']],
+                ['field' => 'assignment_status', 'old' => 'completed', 'new' => 'in_progress'],
+            ]);
+
+            return ['status' => 'in_progress'];
+        });
+    }
+
+    /**
      * @param array<string, mixed> $user
      */
     public function archive(int $id, int $version, array $user): void

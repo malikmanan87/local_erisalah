@@ -52,6 +52,7 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Kemas kini, batal dan guna semula nombor surat masuk (RBM-024)
 - [x] Semakan, pemulangan dan pengagihan oleh Ketua Jabatan (RBM-024)
 - [x] Tindakan pegawai, tanda lewat dan arkib (RBM-028)
+- [x] Buka semula tugasan oleh Ketua Jabatan (RBM-030)
 - [ ] Surat keluar, kelulusan dan had kemas kini
 - [ ] Penghantaran antara jabatan
 - [ ] Notifikasi dan peringatan
