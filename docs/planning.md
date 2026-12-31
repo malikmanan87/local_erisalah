@@ -1,6 +1,6 @@
 # Pelan pembangunan eRisalah
 
-**Status semasa:** Fasa 5. Surat masuk, surat keluar dan penghantaran dan balasan antara jabatan, dan tetapan siap di localhost; notifikasi, carian, laporan dan eksport juga siap; seterusnya kod QR, sandaran berkala dan e-mel.
+**Status semasa:** Fasa 5. Surat masuk, surat keluar dan penghantaran dan balasan antara jabatan, dan tetapan siap di localhost; notifikasi, carian, laporan, eksport dan sandaran juga siap; seterusnya kod QR dan e-mel.
 
 Peraturan pembangunan: [README.md](../README.md). Keperluan sistem: [requirements.md](requirements.md).
 
@@ -67,12 +67,13 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Carian penuh, laporan dan eksport ke Excel (RBM-041)
 - [x] Pemangku Ketua semasa Ketua tiada (RBM-042)
 - [x] Dokumen aliran proses mengikut peranan (RBM-043)
-- [ ] Kod QR, sandaran berkala dan e-mel
+- [x] Sandaran, semakan dan pemulihan pangkalan data dan fail (RBM-044)
+- [ ] Kod QR dan e-mel
 
 ## Fasa 6: Ujian dan pelancaran
 - [ ] Uji semua fungsi dan peranan
 - [ ] Semak senarai [keselamatan 2.6](../README.md#26-keselamatan)
-- [ ] Sediakan sandaran pangkalan data
+- [ ] Jadualkan sandaran harian dan semakan mingguan di Live, dan salin ke komputer lain
 - [ ] Terima arahan rasmi rclone daripada pemilik sistem
 - [ ] Dapatkan kebenaran (**YA**) dan deploy ke `10.0.20.105` mengikut [README 2.8](../README.md#28-aliran-kerja-perubahan-wajib)
 

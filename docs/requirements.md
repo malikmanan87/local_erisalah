@@ -251,6 +251,13 @@ Loceng memaparkan bilangan notifikasi yang belum dibaca. Bilangan dikemas kini a
 - Senarai, laporan dan eksport hanya mengandungi surat yang boleh dibuka oleh pengguna itu. Oleh itu jumlah Admin tidak termasuk surat Sulit yang tidak didaftarkannya.
 - Setiap eksport direkod dalam `audit_logs` dengan bilangan surat. Teks dalam fail tidak boleh berjalan sebagai formula.
 
+### 5.4 Sandaran
+
+- Pangkalan data, PDF dan logo disandarkan bersama melalui satu arahan. 30 salinan pangkalan data terkini disimpan.
+- Sandaran disemak dengan memuatkannya ke dalam pangkalan data sementara dan membandingkan setiap PDF dengan `sha256` asalnya.
+- Pemulihan memerlukan nama pangkalan data sebagai pengesahan, dan keadaan semasa disandarkan dahulu.
+- Arahan hanya boleh dijalankan pada pelayan, bukan melalui laman web. Cara guna: [README, bahagian Sandaran](../README.md#sandaran).
+
 ## 6. Medan surat masuk
 
 | Medan | Lajur | Wajib |
@@ -301,6 +308,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 5. Penghantaran, penerimaan dan balasan antara jabatan. **Siap di localhost.**
 6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat. **Siap di localhost.**
 7. Carian penuh, dashboard mengikut peranan, laporan dan eksport. **Siap di localhost.**
-8. Kod QR, sandaran berkala dan e-mel.
+8. Sandaran pangkalan data dan fail. **Siap di localhost.**
+9. Kod QR dan e-mel.
 
 Sandaran dan e-mel peringatan memerlukan tugas berjadual (cron) di Live.

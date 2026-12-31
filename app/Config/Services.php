@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Libraries\Backup as BackupLibrary;
 use App\Libraries\CurrentUser;
 use App\Libraries\DeliveryWorkflow;
 use App\Libraries\LetterFiles;
@@ -28,6 +29,15 @@ use CodeIgniter\Config\BaseService;
  */
 class Services extends BaseService
 {
+    public static function backup(bool $getShared = true): BackupLibrary
+    {
+        if ($getShared) {
+            return static::getSharedInstance('backup');
+        }
+
+        return new BackupLibrary(db_connect(), config(Backup::class));
+    }
+
     public static function currentUser(bool $getShared = true): CurrentUser
     {
         if ($getShared) {

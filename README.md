@@ -168,7 +168,7 @@ Localhost → Git → README → Kebenaran → Live Server
 - Tandakan setiap versi yang di-deploy dengan tag Git, contohnya `live-2027-01-15-1`, supaya keadaan sebelumnya mudah dikenal pasti.
 - Push dan deploy semasa revert juga memerlukan kelulusan.
 - `rclone copy` tidak memadam fail. Fail baharu daripada versi yang bermasalah perlu disenaraikan dan dibuang secara berasingan, dengan kelulusan.
-- `git revert` tidak memulihkan pangkalan data. Buat sandaran pangkalan data Live sebelum deploy yang mengandungi migration.
+- `git revert` tidak memulihkan pangkalan data. Buat sandaran Live (`php spark backup:create`) sebelum deploy yang mengandungi migration.
 
 > **Arahan rclone: BELUM DITETAPKAN.** Arahan rasmi akan diberikan oleh pemilik sistem selepas sistem siap di localhost. Jangan reka atau jalankan arahan rclone sebelum itu.
 
@@ -247,6 +247,36 @@ php C:\erisalah-server\composer\composer.phar install
 php spark migrate
 php spark db:seed DemoSeeder      # akaun demo, localhost sahaja
 php vendor\bin\phpunit --no-coverage
+```
+
+### Sandaran
+
+```powershell
+php spark backup:create                                   # sandaran baharu
+php spark backup:verify                                   # semak sandaran terkini
+php spark backup:restore <nama> --confirm erisalah_db     # pulihkan
+```
+
+Tetapan dalam `.env`:
+
+```ini
+backup.directory = C:/erisalah-server/backups/erisalah
+backup.binaries = C:/erisalah-server/mysql/bin
+backup.keep = 30
+```
+
+- Satu sandaran mengandungi seluruh pangkalan data, semua PDF dan logo. PDF disalin sekali sahaja kerana failnya tidak pernah berubah.
+- Hanya 30 salinan pangkalan data terkini disimpan; yang lebih lama dipadam secara automatik. Salinan PDF tidak dipadam.
+- `backup:verify` memuatkan sandaran ke dalam pangkalan data sementara `<nama>_backup_check` dan menyemak setiap PDF. Akaun MySQL sistem memerlukan kebenaran untuk mencipta dan membuang pangkalan data itu.
+- `backup:restore` **menggantikan seluruh pangkalan data**. Hentikan penggunaan sistem dahulu. Ia menyemak sandaran, kemudian menyimpan keadaan semasa sebelum menggantikannya. Sandaran yang rosak ditolak.
+- Sandaran mengandungi surat Sulit. Simpan di luar folder web dan hadkan aksesnya. Salin juga ke komputer atau cakera lain, kerana sandaran pada pelayan yang sama hilang jika pelayan itu rosak.
+- Kegagalan direkod dalam `writable/logs`.
+
+Di Live, selepas deploy, arahan ini dijadualkan melalui cron menggunakan akaun yang sama dengan pelayan web:
+
+```cron
+30 2 * * * cd /var/www/html/erisalah && php spark backup:create
+30 3 * * 0 cd /var/www/html/erisalah && php spark backup:verify
 ```
 
 ### Akaun
