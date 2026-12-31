@@ -16,7 +16,7 @@ class Dashboard extends BaseController
         usort($actions, static fn (array $a, array $b): int => $a['due_date'] <=> $b['due_date']);
 
         return view('dashboard/index', [
-            'title'   => 'Dashboard',
+            'title'   => lang('App.nav.dashboard'),
             'recent'  => array_slice($incoming, 0, 5),
             'actions' => array_slice($actions, 0, 3),
             'monthly' => $data->monthlyTotals(),

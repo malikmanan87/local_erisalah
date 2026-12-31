@@ -1,7 +1,7 @@
 <table class="calendar">
-    <caption><?= esc(MONTHS[(int) $today->format('n') - 1]) ?> <?= $today->format('Y') ?></caption>
+    <caption><?= esc(month_name((int) $today->format('n'))) ?> <?= $today->format('Y') ?></caption>
     <thead>
-        <tr><?php foreach (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as $h): ?><th scope="col"><?= $h ?></th><?php endforeach ?></tr>
+        <tr><?php foreach (range(0, 6) as $weekday): ?><th scope="col"><?= lang('App.weekdays.' . $weekday) ?></th><?php endforeach ?></tr>
     </thead>
     <tbody>
         <?php foreach (calendar_weeks($today) as $week): ?>

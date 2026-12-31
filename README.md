@@ -2,7 +2,7 @@
 
 Sistem web yang dibina dengan CodeIgniter 4 dan MySQL. Dokumen ini ialah peraturan rasmi pembangunan sistem. Baca dahulu sebelum menulis kod, dan kemas kini dokumen ini apabila sesuatu keputusan berubah.
 
-**Status semasa:** Fasa 3 (reka bentuk data, menunggu pengesahan). Keperluan sistem: [docs/requirements.md](docs/requirements.md). Lihat [Pelan pembangunan](#3-pelan-pembangunan).
+**Status semasa:** Fasa 4 siap di localhost; seterusnya Fasa 5 (pendaftaran surat masuk). Keperluan sistem: [docs/requirements.md](docs/requirements.md). Lihat [Pelan pembangunan](#3-pelan-pembangunan).
 
 > **WAJIB:** Setiap perubahan mesti mengikut lima langkah dalam [2.8 Aliran kerja perubahan](#28-aliran-kerja-perubahan-wajib). Deploy ke Live Server tanpa kebenaran adalah dilarang.
 
@@ -52,8 +52,9 @@ erisalah/
 ### 2.2 Bahasa dan penamaan
 
 - **Kod dalam Bahasa Inggeris:** nama fail, class, method, pemboleh ubah, class CSS, route, jadual, lajur dan komen.
-- **Antara muka sistem dalam Bahasa Inggeris:** menu, tajuk, label, butang, status, mesej dan ralat.
-- **Bahasa Melayu:** perbualan dan dokumentasi ini sahaja.
+- **Antara muka sistem dwibahasa, English dan Bahasa Melayu:** menu, tajuk, label, butang, status, mesej dan ralat.
+- Jangan tulis teks antara muka terus dalam kod. Letakkan dalam `app/Language/en/App.php` dan `app/Language/ms/App.php` dengan kunci yang sama, dan panggil dengan `lang()`. Kandungan yang ditaip pengguna tidak diterjemah.
+- **Dokumentasi ini dan perbualan** dalam Bahasa Melayu.
 
 | Perkara | Format | Contoh |
 |---|---|---|
@@ -198,12 +199,13 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [x] Senaraikan modul dan peranan pengguna
 - [x] Reka jadual dan hubungan (cadangan)
 - [ ] Pengesahan reka bentuk oleh pemilik sistem
-- [ ] Tulis migration dan seeder
+- [x] Tulis migration dan seeder untuk jabatan, pengguna dan audit
+- [ ] Tulis migration untuk jadual surat
 
 ### Fasa 4: Log masuk dan kawalan akses
-- [ ] Log masuk dan log keluar
-- [ ] Filter log masuk dan peranan
-- [ ] Pengurusan pengguna
+- [x] Log masuk dan log keluar
+- [x] Filter log masuk dan peranan
+- [x] Pengurusan jabatan dan pengguna
 
 ### Fasa 5: Modul utama
 - [ ] Bina satu modul pada satu masa, mengikut langkah di bahagian 4
@@ -280,7 +282,15 @@ Jalankan dalam folder projek:
 $env:Path = "C:\erisalah-server\php;$env:Path"
 php C:\erisalah-server\composer\composer.phar install
 php spark migrate
+php spark db:seed DemoSeeder      # akaun demo, localhost sahaja
+php vendor\bin\phpunit --no-coverage
 ```
+
+### Akaun
+
+- Akaun demo localhost: ID `admin`, kata laluan `123` (Super Admin). Akaun lain seperti `jtm.admin`, `jtm.head`, `jtm.officer` dan `jtm.viewer` menggunakan kata laluan yang sama; begitu juga `hr.*`.
+- **Akaun demo tidak boleh wujud di Live.** `DemoSeeder` enggan berjalan dalam mod `production`.
+- Super Admin pertama di Live: `php spark admin:create <id> "<nama>"`. Arahan ini memaparkan kata laluan sementara yang wajib ditukar semasa log masuk pertama.
 
 ## 6. Log perubahan
 
@@ -306,4 +316,6 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 | **RBM-016** | 2026-12-31 | Tukar antara muka sistem kepada Bahasa Inggeris | `app/Views`, `app/Controllers`, `app/Helpers`, `app/Libraries`, `public/assets/js/app.js`, `tests/feature`, `README.md` (2.2) | Menu, label, status, mesej dan data contoh dalam Bahasa Inggeris | **SELESAI (Localhost)** | `04fbc37`, `b4e6f7b` |
 | **RBM-017** | 2026-12-31 | Rekod keperluan sistem dan cadangan reka bentuk, termasuk komunikasi antara jabatan | `docs/requirements.md`, `README.md` | Skop, peranan, aliran surat dan jadual tersedia untuk pengesahan sebelum kod ditulis | **SELESAI (Localhost)** | `0ab63d9` |
 | **RBM-018** | 2026-12-31 | Kalendar bermula pada hari Ahad | `app/Helpers/display_helper.php`, `app/Views/partials/calendar.php`, `tests/unit/DisplayHelperTest.php` | Susunan hari Ahad hingga Sabtu pada dashboard | **SELESAI (Localhost)** | `363135f` |
-| **RBM-020** | 2026-12-31 | Tukar nama pangkalan data kepada `erisalah_db` | `.env` (luar Git), `README.md` | Pangkalan data lama masih kosong, jadi tiada data dipindahkan | **SELESAI (Localhost)** | Belum commit |
+| **RBM-020** | 2026-12-31 | Tukar nama pangkalan data kepada `erisalah_db` | `.env` (luar Git), `README.md` | Pangkalan data lama masih kosong, jadi tiada data dipindahkan | **SELESAI (Localhost)** | `e1b5775` |
+| **RBM-019** | 2026-12-31 | Bina jadual asas, log masuk dengan ID pengguna, peranan, pengurusan jabatan dan pengguna; akaun demo | `app/Database`, `app/Models`, `app/Controllers/Auth.php`, `app/Controllers/Admin`, `app/Filters`, `app/Commands`, `app/Views`, `tests` | Semua halaman memerlukan log masuk; Super Admin mendaftar jabatan dan pengguna; modul surat masih data contoh | **SELESAI (Localhost)** | `HASH` |
+| **RBM-021** | 2026-12-31 | Sistem dwibahasa, English dan Bahasa Melayu | `app/Language`, `app/Filters/LocaleFilter.php`, `app/Controllers/Language.php`, `app/Views`, `public/assets` | Bahasa ditukar dengan butang EN/BM dan disimpan pada akaun; satu commit dengan RBM-019 kerana fail yang sama terlibat | **SELESAI (Localhost)** | `HASH` |

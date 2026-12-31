@@ -46,4 +46,22 @@ abstract class BaseController extends Controller
         // Preload any models, libraries, etc, here.
         // $this->session = service('session');
     }
+
+    protected function queryText(string $name): string
+    {
+        $value = $this->request->getGet($name);
+
+        return is_string($value) ? trim($value) : '';
+    }
+
+    /**
+     * Passwords must be read with $trim = false.
+     */
+    protected function postText(string $name, bool $trim = true): string
+    {
+        $value = $this->request->getPost($name);
+        $value = is_string($value) ? $value : '';
+
+        return $trim ? trim($value) : $value;
+    }
 }

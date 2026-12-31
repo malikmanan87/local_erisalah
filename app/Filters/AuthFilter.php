@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Filters;
+
+use App\Models\UserModel;
+use CodeIgniter\Filters\FilterInterface;
+use CodeIgniter\HTTP\RequestInterface;
+use CodeIgniter\HTTP\ResponseInterface;
+
+class AuthFilter implements FilterInterface
+{
+    public function before(RequestInterface $request, $arguments = null)
+    {
+        $id   = session('user_id');
+        $user = $id === null ? null : model(UserModel::class)->findUsable('id', (int) $id);
+
+        if ($user === null || ! hash_equals(UserModel::sessionKey($user), (string) session('session_key'))) {
+            service('currentUser')->set(null);
+            session()->remove(['user_id', 'session_key']);
+
+            return redirect()->to(site_url('login'));
+        }
+
+        service('currentUser')->set($user);
+
+        if ($user['must_change_password'] && ! in_array(uri_string(), ['password', 'logout'], true)) {
+            return redirect()->to(site_url('password'));
+        }
+
+        return null;
+    }
+
+    public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
+    {
+        // Letters and user details must not stay in shared browsers after logout.
+        $response->setHeader('Cache-Control', 'no-store');
+    }
+}

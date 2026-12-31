@@ -1,12 +1,17 @@
 <?php
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
 if (! function_exists('icon')) {
     function icon(string $name): string
     {
         return '<svg class="icon" aria-hidden="true"><use href="'
             . base_url('assets/img/icons.svg') . '#' . esc($name, 'attr') . '"></use></svg>';
+    }
+}
+
+if (! function_exists('month_name')) {
+    function month_name(int $month): string
+    {
+        return lang('App.months.' . $month);
     }
 }
 
@@ -19,20 +24,14 @@ if (! function_exists('format_date')) {
 
         $d = new DateTimeImmutable($date);
 
-        return $d->format('j F Y');
+        return $d->format('j') . ' ' . month_name((int) $d->format('n')) . ' ' . $d->format('Y');
     }
 }
 
 if (! function_exists('status_label')) {
     function status_label(string $status): string
     {
-        return [
-            'new'         => 'New',
-            'in_progress' => 'In progress',
-            'completed'   => 'Completed',
-            'draft'       => 'Draft',
-            'sent'        => 'Sent',
-        ][$status] ?? $status;
+        return lang('App.statuses.' . $status);
     }
 }
 

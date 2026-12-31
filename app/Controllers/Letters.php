@@ -32,7 +32,7 @@ class Letters extends BaseController
     public function create(string $type): string
     {
         return view('letters/form', [
-            'title' => 'Register ' . $this->singularTitle($type),
+            'title' => lang("App.letters.{$type}.register"),
             'type'  => $type,
         ]);
     }
@@ -46,7 +46,7 @@ class Letters extends BaseController
         }
 
         return view('letters/show', [
-            'title'  => $this->singularTitle($type) . ' Details',
+            'title'  => lang("App.letters.{$type}.details"),
             'type'   => $type,
             'letter' => $letter,
         ]);
@@ -54,18 +54,6 @@ class Letters extends BaseController
 
     private function title(string $type): string
     {
-        return $type === 'incoming' ? 'Incoming Letters' : 'Outgoing Letters';
-    }
-
-    private function singularTitle(string $type): string
-    {
-        return $type === 'incoming' ? 'Incoming Letter' : 'Outgoing Letter';
-    }
-
-    private function queryText(string $name): string
-    {
-        $value = $this->request->getGet($name);
-
-        return is_string($value) ? trim($value) : '';
+        return lang("App.letters.{$type}.plural");
     }
 }

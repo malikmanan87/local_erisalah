@@ -8,7 +8,8 @@ namespace App\Libraries;
  */
 class SampleData
 {
-    public const STATUSES = [
+    public const CATEGORIES = ['information', 'action', 'invitation', 'complaint', 'other'];
+    public const STATUSES   = [
         'incoming' => ['new', 'in_progress', 'completed'],
         'outgoing' => ['draft', 'sent'],
     ];
@@ -21,17 +22,17 @@ class SampleData
         $columns = ['id', 'reference_no', 'date', 'correspondent', 'subject', 'department', 'category', 'due_date', 'status'];
 
         $rows = $type === 'incoming' ? [
-            [8, 'SAMPLE/IN/2026/008', '2026-12-30', 'Sample Department A', 'Invitation to coordination meeting no. 1/2027', 'Administration', 'Invitation', '2027-01-06', 'new'],
-            [7, 'SAMPLE/IN/2026/007', '2026-12-29', 'Sample Company Sdn. Bhd.', 'Quotation for office equipment maintenance', 'Finance', 'Quotation', '2027-01-08', 'new'],
-            [6, 'SAMPLE/IN/2026/006', '2026-12-28', 'Sample District Office', 'Request for feedback on the annual report', 'Planning', 'Request', '2026-12-31', 'in_progress'],
-            [5, 'SAMPLE/IN/2026/005', '2026-12-23', 'Sample University', 'Request for a study visit', 'Corporate Affairs', 'Request', '2027-01-04', 'in_progress'],
-            [4, 'SAMPLE/IN/2026/004', '2026-12-21', 'Sample Department B', 'Circular on records management guidelines', 'Administration', 'Circular', '2026-12-28', 'completed'],
-            [3, 'SAMPLE/IN/2026/003', '2026-12-17', 'Sample Association', 'Request to use the hall', 'Administration', 'Request', '2026-12-24', 'completed'],
+            [8, 'SAMPLE/IN/2026/008', '2026-12-30', 'Sample Department A', 'Invitation to coordination meeting no. 1/2027', 'Administration', 'invitation', '2027-01-06', 'new'],
+            [7, 'SAMPLE/IN/2026/007', '2026-12-29', 'Sample Company Sdn. Bhd.', 'Quotation for office equipment maintenance', 'Finance', 'other', '2027-01-08', 'new'],
+            [6, 'SAMPLE/IN/2026/006', '2026-12-28', 'Sample District Office', 'Request for feedback on the annual report', 'Planning', 'action', '2026-12-31', 'in_progress'],
+            [5, 'SAMPLE/IN/2026/005', '2026-12-23', 'Sample University', 'Request for a study visit', 'Corporate Affairs', 'action', '2027-01-04', 'in_progress'],
+            [4, 'SAMPLE/IN/2026/004', '2026-12-21', 'Sample Department B', 'Circular on records management guidelines', 'Administration', 'information', '2026-12-28', 'completed'],
+            [3, 'SAMPLE/IN/2026/003', '2026-12-17', 'Sample Association', 'Request to use the hall', 'Administration', 'action', '2026-12-24', 'completed'],
         ] : [
-            [5, 'SAMPLE/OUT/2026/005', '2026-12-30', 'Sample University', 'Reply to the study visit request', 'Corporate Affairs', 'Reply', '', 'draft'],
-            [4, 'SAMPLE/OUT/2026/004', '2026-12-28', 'Sample Department B', 'Confirmation of guidelines received', 'Administration', 'Reply', '', 'sent'],
-            [3, 'SAMPLE/OUT/2026/003', '2026-12-24', 'Sample Association', 'Approval to use the hall', 'Administration', 'Approval', '', 'sent'],
-            [2, 'SAMPLE/OUT/2026/002', '2026-12-18', 'Sample Company Sdn. Bhd.', 'Invitation to quote', 'Finance', 'Quotation', '', 'sent'],
+            [5, 'SAMPLE/OUT/2026/005', '2026-12-30', 'Sample University', 'Reply to the study visit request', 'Corporate Affairs', 'information', '', 'draft'],
+            [4, 'SAMPLE/OUT/2026/004', '2026-12-28', 'Sample Department B', 'Confirmation of guidelines received', 'Administration', 'information', '', 'sent'],
+            [3, 'SAMPLE/OUT/2026/003', '2026-12-24', 'Sample Association', 'Approval to use the hall', 'Administration', 'information', '', 'sent'],
+            [2, 'SAMPLE/OUT/2026/002', '2026-12-18', 'Sample Company Sdn. Bhd.', 'Invitation to quote', 'Finance', 'other', '', 'sent'],
         ];
 
         return array_map(static fn (array $row): array => array_combine($columns, $row), $rows);

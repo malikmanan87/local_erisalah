@@ -15,13 +15,29 @@
     // Template forms have no save route yet.
     const toast = document.querySelector('[data-toast]');
     let toastTimer;
+    const hideToastLater = () => {
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 5000);
+    };
+    if (toast && !toast.hidden) hideToastLater();
+
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+            if (!confirm(form.dataset.confirm)) e.preventDefault();
+        });
+    });
+
+    const account = document.querySelector('.account');
+    document.addEventListener('click', (e) => {
+        if (account?.open && !account.contains(e.target)) account.open = false;
+    });
+
     document.querySelectorAll('form[data-template-form]').forEach((form) => {
         form.addEventListener('submit', (e) => {
             e.preventDefault();
-            toast.textContent = 'This is a template page. Nothing was sent or saved.';
+            toast.textContent = toast.dataset.templateText;
             toast.hidden = false;
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => { toast.hidden = true; }, 5000);
+            hideToastLater();
         });
     });
 
@@ -47,7 +63,7 @@
             crosshair.setAttribute('x1', x);
             crosshair.setAttribute('x2', x);
             crosshair.removeAttribute('hidden');
-            tooltip.textContent = `${month}\nIncoming: ${incoming}\nOutgoing: ${outgoing}`;
+            tooltip.textContent = `${month}\n${chart.dataset.incoming}: ${incoming}\n${chart.dataset.outgoing}: ${outgoing}`;
             tooltip.hidden = false;
             tooltip.style.left = `${index > rows.length / 2 ? x * scale - tooltip.offsetWidth - 12 : x * scale + 12}px`;
         });

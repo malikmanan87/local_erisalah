@@ -1,13 +1,13 @@
 <?= $this->extend('layouts/blank') ?>
 
 <?= $this->section('content') ?>
-<form class="card login-card" method="post" data-template-form>
+<form class="card login-card" method="post" action="<?= site_url('login') ?>">
     <?= csrf_field() ?>
     <div class="brand brand-blue"><?= icon('logo') ?><span>eRisalah</span></div>
-    <h1>Log in to your account</h1>
-    <label>Email<input type="email" name="email" autocomplete="username" required></label>
-    <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-    <button class="button button-primary" type="submit">Log in</button>
-    <a class="quiet-link" href="<?= site_url('/') ?>">View the dashboard template</a>
+    <h1><?= lang('App.auth.heading') ?></h1>
+    <?= $this->include('partials/alerts') ?>
+    <label><?= lang('App.users.username') ?><input type="text" name="username" value="<?= esc(session('username') ?? '', 'attr') ?>" maxlength="50" autocapitalize="none" spellcheck="false" autocomplete="username" required autofocus></label>
+    <label><?= lang('App.auth.password') ?><input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="button button-primary" type="submit"><?= lang('App.auth.submit') ?></button>
 </form>
 <?= $this->endSection() ?>

@@ -1,16 +1,19 @@
 <?php
 
 use CodeIgniter\Exceptions\PageNotFoundException;
-use CodeIgniter\Test\CIUnitTestCase;
-use CodeIgniter\Test\FeatureTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\FeatureTestCase;
 
 /**
  * @internal
  */
-final class TemplateTest extends CIUnitTestCase
+final class TemplateTest extends FeatureTestCase
 {
-    use FeatureTestTrait;
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs($this->user('super_admin'));
+    }
 
     #[DataProvider('pages')]
     public function testPageRenders(string $path, string $text): void
@@ -24,8 +27,6 @@ final class TemplateTest extends CIUnitTestCase
     public static function pages(): iterable
     {
         yield 'dashboard' => ['/', 'Welcome to eRisalah'];
-
-        yield 'login' => ['login', 'Log in to your account'];
 
         yield 'incoming list' => ['incoming-letters', 'Sender'];
 

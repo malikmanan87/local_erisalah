@@ -2,12 +2,12 @@
     <table class="table letter-table">
         <thead>
             <tr>
-                <th>Reference no.</th>
-                <th>Date</th>
-                <th><?= $type === 'incoming' ? 'Sender' : 'Recipient' ?></th>
-                <th>Subject</th>
-                <th>Department</th>
-                <th>Status</th>
+                <th><?= lang('App.letters.referenceNo') ?></th>
+                <th><?= lang('App.letters.date') ?></th>
+                <th><?= lang("App.letters.{$type}.party") ?></th>
+                <th><?= lang('App.letters.subject') ?></th>
+                <th><?= lang('App.letters.department') ?></th>
+                <th><?= lang('App.common.status') ?></th>
             </tr>
         </thead>
         <tbody>

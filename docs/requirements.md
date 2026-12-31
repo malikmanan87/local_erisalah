@@ -18,12 +18,19 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 | Pengguna | Seorang pengguna untuk satu jabatan sahaja |
 | Jabatan | Sedia untuk semua jabatan; jabatan mesti didaftarkan dahulu |
 | Antara jabatan | Jabatan berdaftar boleh berkomunikasi melalui sistem |
+| Surat keluar | Perlu kelulusan Ketua Jabatan sebelum dihantar |
+| Unit | Tiada unit di bawah jabatan |
+| Surat Sulit | Super Admin tidak boleh membukanya |
+| Format nombor | Sementara: `JTM/IN/2026/0001` dan `JTM/OUT/2026/0001` |
+| ID log masuk | ID pengguna, bukan e-mel; e-mel adalah pilihan |
+| Bahasa | Dwibahasa: English dan Bahasa Melayu |
+| Pangkalan data | `erisalah_db` |
 
 ## 2. Peranan
 
 | Peranan | Kod | Kebenaran |
 |---|---|---|
-| Super Admin | `super_admin` | Urus jabatan, pengguna dan tetapan. Tidak membuka kandungan surat Sulit *(cadangan)* |
+| Super Admin | `super_admin` | Urus jabatan, pengguna dan tetapan. Tidak membuka kandungan surat Sulit |
 | Admin Jabatan | `department_admin` | Daftar surat, terima surat antara jabatan, arkib rekod jabatan |
 | Ketua Jabatan | `department_head` | Semak, agih, luluskan surat keluar, pantau |
 | Pegawai | `officer` | Ambil tindakan ke atas surat yang ditugaskan, sediakan draf surat keluar |
@@ -58,7 +65,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 
 ## 4. Aliran surat keluar *(cadangan)*
 
-Dokumen keperluan tidak meliputi surat keluar. Aliran ini perlu disahkan.
+Dokumen keperluan tidak meliputi surat keluar. Kelulusan Ketua Jabatan telah disahkan; butiran lain ialah cadangan.
 
 1. Admin atau Pegawai menyediakan draf, memuat naik PDF dan memilih penerima: jabatan berdaftar, pihak luar, atau kedua-duanya.
 2. Ketua Jabatan meluluskan, atau memulangkan draf dengan catatan.
@@ -103,14 +110,14 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 | Jadual | Kegunaan | Lajur utama |
 |---|---|---|
 | `departments` | Jabatan berdaftar | `code` (unik), `name`, `is_active` |
-| `users` | Akaun pengguna | `department_id`, `name`, `email` (unik), `password_hash`, `role`, `is_active`, `must_change_password` |
+| `users` | Akaun pengguna | `department_id`, `name`, `username` (unik), `email` (unik, pilihan), `password_hash`, `role`, `is_active`, `must_change_password`, `locale` |
 | `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, medan bahagian 6, `status`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
 | `letter_recipients` | Penerima surat keluar | `letter_id`, `department_id` atau `external_name`, `status`, `incoming_letter_id`, `reject_reason`, `received_at` |
 | `letter_assignments` | Tugasan setiap pegawai | `letter_id`, `officer_id`, `assigned_by`, `instruction`, `due_date`, `status`, `completed_at` |
 | `assignment_updates` | Catatan dan perubahan status | `assignment_id`, `user_id`, `note`, `status` |
 | `attachments` | Maklumat fail | `letter_id`, `assignment_update_id`, `original_name`, `stored_name`, `size`, `sha256`, `uploaded_by` |
 | `notifications` | Notifikasi dalam sistem | `user_id`, `letter_id`, `type`, `read_at` |
-| `audit_logs` | Sejarah: daftar, lihat, agih, kemas kini, muat turun | `user_id`, `department_id`, `letter_id`, `action`, `details`, `ip_address` |
+| `audit_logs` | Sejarah: daftar, lihat, agih, kemas kini, muat turun | `user_id`, `department_id`, `action`, `subject_type`, `subject_id`, `details`, `ip_address` |
 | `number_sequences` | Nombor siri setiap jabatan, arah dan tahun | `department_id`, `direction`, `year`, `last_number` |
 
 - Setiap jabatan mempunyai rekod surat sendiri, jadi satu surat antara jabatan menjadi satu rekod keluar dan satu rekod masuk yang dipautkan melalui `letter_recipients`.
@@ -120,7 +127,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 
 ## 8. Urutan pembinaan
 
-1. Jadual, log masuk, peranan, pengurusan jabatan dan pengguna.
+1. Jadual, log masuk, peranan, pengurusan jabatan dan pengguna. **Siap di localhost.**
 2. Pendaftaran surat masuk, lampiran PDF, nombor pendaftaran dan audit.
 3. Semakan, pengagihan dan tindakan pegawai.
 4. Surat keluar dan kelulusan.

@@ -1,27 +1,37 @@
 <?php
+use App\Enums\Role;
+
 $path = trim(uri_string(), '/');
-$menu = ['incoming' => 'Incoming Letters', 'outgoing' => 'Outgoing Letters'];
+$menu = [
+    'incoming-letters' => ['incoming', lang('App.letters.incoming.plural'), lang('App.nav.allLetters')],
+    'outgoing-letters' => ['outgoing', lang('App.letters.outgoing.plural'), lang('App.nav.allLetters')],
+];
+
+if (service('currentUser')->is(Role::SuperAdmin)) {
+    $menu['admin/departments'] = ['building', lang('App.nav.departments'), lang('App.nav.departments')];
+    $menu['admin/users']       = ['users', lang('App.nav.users'), lang('App.nav.users')];
+}
 ?>
 <aside class="sidebar" id="sidebar">
-    <a class="brand" href="<?= site_url('/') ?>" aria-label="eRisalah, dashboard">
+    <a class="brand" href="<?= site_url('/') ?>">
         <?= icon('logo') ?><span class="label">eRisalah</span>
     </a>
-    <nav aria-label="Main menu">
-        <a class="nav-item <?= $path === '' ? 'active' : '' ?>" href="<?= site_url('/') ?>" title="Dashboard">
-            <span class="menu-icon"><?= icon('dashboard') ?></span><span class="label">Dashboard</span>
+    <nav aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
+        <a class="nav-item <?= $path === '' ? 'active' : '' ?>" href="<?= site_url('/') ?>" title="<?= esc(lang('App.nav.dashboard'), 'attr') ?>">
+            <span class="menu-icon"><?= icon('dashboard') ?></span><span class="label"><?= lang('App.nav.dashboard') ?></span>
         </a>
-        <?php foreach ($menu as $key => $label): ?>
-            <?php $base = $key . '-letters'; $active = str_starts_with($path, $base); ?>
+        <?php foreach ($menu as $base => [$iconName, $label, $listLabel]): ?>
+            <?php $active = str_starts_with($path, $base); ?>
             <a class="nav-item <?= $active ? 'active' : '' ?>" href="<?= site_url($base) ?>" title="<?= esc($label, 'attr') ?>">
-                <span class="menu-icon"><?= icon($key) ?></span><span class="label"><?= esc($label) ?></span>
+                <span class="menu-icon"><?= icon($iconName) ?></span><span class="label"><?= esc($label) ?></span>
             </a>
             <?php if ($active): ?>
                 <div class="submenu">
-                    <a href="<?= site_url($base) ?>" <?= $path === $base ? 'aria-current="page"' : '' ?>>All letters</a>
-                    <a href="<?= site_url($base . '/create') ?>" <?= $path === $base . '/create' ? 'aria-current="page"' : '' ?>>Register new</a>
+                    <a href="<?= site_url($base) ?>" <?= $path === $base ? 'aria-current="page"' : '' ?>><?= esc($listLabel) ?></a>
+                    <a href="<?= site_url($base . '/create') ?>" <?= $path === $base . '/create' ? 'aria-current="page"' : '' ?>><?= lang('App.nav.registerNew') ?></a>
                 </div>
             <?php endif ?>
         <?php endforeach ?>
     </nav>
-    <p class="sidebar-footer label">Incoming and Outgoing Letter Records</p>
+    <p class="sidebar-footer label"><?= lang('App.tagline') ?></p>
 </aside>
