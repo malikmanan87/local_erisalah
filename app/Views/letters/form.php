@@ -1,7 +1,5 @@
 <?php
-use App\Libraries\SampleData;
-
-$isIncoming = $type === 'incoming';
+use App\Models\LetterModel;
 ?>
 <?= $this->extend('layouts/main') ?>
 
@@ -16,13 +14,13 @@ $isIncoming = $type === 'incoming';
         <label><?= lang('App.letters.category') ?> *
             <select name="category" required>
                 <option value=""><?= lang('App.letters.selectCategory') ?></option>
-                <?php foreach (SampleData::CATEGORIES as $category): ?>
+                <?php foreach (LetterModel::CATEGORIES as $category): ?>
                     <option value="<?= esc($category, 'attr') ?>"><?= lang('App.categories.' . $category) ?></option>
                 <?php endforeach ?>
             </select>
         </label>
         <label><?= lang('App.letters.letterDate') ?> *<input type="date" name="letter_date" required></label>
-        <label><?= lang("App.letters.{$type}.partyDate") ?> *<input type="date" name="<?= $isIncoming ? 'received_date' : 'sent_date' ?>" required></label>
+        <label><?= lang("App.letters.{$type}.partyDate") ?> *<input type="date" name="sent_date" required></label>
         <label><?= lang("App.letters.{$type}.party") ?> *<input type="text" name="correspondent" maxlength="150" required></label>
         <label><?= lang("App.letters.{$type}.department") ?> *
             <select name="department" required>
@@ -33,9 +31,6 @@ $isIncoming = $type === 'incoming';
             </select>
         </label>
         <label class="full"><?= lang('App.letters.subject') ?> *<input type="text" name="subject" maxlength="255" required></label>
-        <?php if ($isIncoming): ?>
-            <label><?= lang('App.letters.dueDate') ?><input type="date" name="due_date"></label>
-        <?php endif ?>
         <label><?= lang('App.letters.attachment') ?><input type="file" name="attachment" accept="application/pdf"></label>
         <label class="full"><?= lang('App.letters.notes') ?><textarea name="notes" rows="4"></textarea></label>
     </div>

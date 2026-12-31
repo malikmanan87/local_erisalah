@@ -39,13 +39,47 @@ if (! function_exists('status_badge')) {
     function status_badge(string $status): string
     {
         $color = [
-            'new'         => 'blue',
-            'in_progress' => 'orange',
-            'completed'   => 'green',
-            'sent'        => 'green',
+            'new'            => 'blue',
+            'under_review'   => 'orange',
+            'distributed'    => 'orange',
+            'in_progress'    => 'orange',
+            'awaiting_reply' => 'orange',
+            'completed'      => 'green',
+            'sent'           => 'green',
         ][$status] ?? 'gray';
 
         return '<span class="badge badge-' . $color . '">' . esc(status_label($status)) . '</span>';
+    }
+}
+
+if (! function_exists('priority_badge')) {
+    /**
+     * Empty for normal letters, so that only those needing attention stand out.
+     */
+    function priority_badge(string $priority): string
+    {
+        if ($priority === 'normal') {
+            return '';
+        }
+
+        return '<span class="badge badge-' . ($priority === 'immediate' ? 'red' : 'orange') . '">'
+            . esc(lang('App.priorities.' . $priority)) . '</span>';
+    }
+}
+
+if (! function_exists('chart_max')) {
+    /**
+     * Top of a chart axis that divides into four round steps.
+     */
+    function chart_max(int $highest): int
+    {
+        for ($size = 1; ; $size *= 10) {
+            foreach ([1, 2, 5] as $step) {
+                if ($step * $size * 4 >= $highest) {
+                    return $step * $size * 4;
+                }
+            }
+        }
     }
 }
 

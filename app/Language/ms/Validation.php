@@ -9,5 +9,6 @@ return [
     'min_length'         => 'Medan {field} mesti sekurang-kurangnya {param} aksara.',
     'regex_match'        => 'Format {field} tidak betul.',
     'required'           => 'Medan {field} wajib diisi.',
+    'valid_date'         => 'Medan {field} mesti tarikh yang sah.',
     'valid_email'        => 'Medan {field} mesti alamat e-mel yang sah.',
 ];

@@ -128,7 +128,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 ## 8. Urutan pembinaan
 
 1. Jadual, log masuk, peranan, pengurusan jabatan dan pengguna. **Siap di localhost.**
-2. Pendaftaran surat masuk, lampiran PDF, nombor pendaftaran dan audit.
+2. Pendaftaran surat masuk, lampiran PDF, nombor pendaftaran dan audit. **Siap di localhost.**
 3. Semakan, pengagihan dan tindakan pegawai.
 4. Surat keluar dan kelulusan.
 5. Penghantaran, penerimaan dan balasan antara jabatan.

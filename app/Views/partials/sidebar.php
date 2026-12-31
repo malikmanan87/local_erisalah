@@ -28,7 +28,9 @@ if (service('currentUser')->is(Role::SuperAdmin)) {
             <?php if ($active): ?>
                 <div class="submenu">
                     <a href="<?= site_url($base) ?>" <?= $path === $base ? 'aria-current="page"' : '' ?>><?= esc($listLabel) ?></a>
-                    <a href="<?= site_url($base . '/create') ?>" <?= $path === $base . '/create' ? 'aria-current="page"' : '' ?>><?= lang('App.nav.registerNew') ?></a>
+                    <?php if ($base !== 'incoming-letters' || service('currentUser')->is(Role::DepartmentAdmin)): ?>
+                        <a href="<?= site_url($base . '/create') ?>" <?= $path === $base . '/create' ? 'aria-current="page"' : '' ?>><?= lang('App.nav.registerNew') ?></a>
+                    <?php endif ?>
                 </div>
             <?php endif ?>
         <?php endforeach ?>

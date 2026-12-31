@@ -3,6 +3,7 @@
 namespace Config;
 
 use App\Libraries\CurrentUser;
+use App\Libraries\LetterFiles;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -27,5 +28,14 @@ class Services extends BaseService
         }
 
         return new CurrentUser();
+    }
+
+    public static function letterFiles(bool $getShared = true): LetterFiles
+    {
+        if ($getShared) {
+            return static::getSharedInstance('letterFiles');
+        }
+
+        return new LetterFiles();
     }
 }

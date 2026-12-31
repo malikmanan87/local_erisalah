@@ -13,11 +13,19 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('password', 'Auth::password');
     $routes->post('password', 'Auth::updatePassword');
 
-    foreach (['incoming', 'outgoing'] as $type) {
-        $routes->get("{$type}-letters", "Letters::index/{$type}");
-        $routes->get("{$type}-letters/create", "Letters::create/{$type}");
-        $routes->get("{$type}-letters/(:num)", "Letters::show/{$type}/$1");
-    }
+    $routes->get('incoming-letters', 'IncomingLetters::index');
+    $routes->get('incoming-letters/(:num)', 'IncomingLetters::show/$1');
+    $routes->get('incoming-letters/(:num)/attachments/(:num)', 'IncomingLetters::attachment/$1/$2');
+
+    // Template pages with sample data, until outgoing letters are built.
+    $routes->get('outgoing-letters', 'Letters::index/outgoing');
+    $routes->get('outgoing-letters/create', 'Letters::create/outgoing');
+    $routes->get('outgoing-letters/(:num)', 'Letters::show/outgoing/$1');
+});
+
+$routes->group('incoming-letters', ['filter' => ['auth', 'role:department_admin']], static function (RouteCollection $routes): void {
+    $routes->get('create', 'IncomingLetters::create');
+    $routes->post('/', 'IncomingLetters::store');
 });
 
 $routes->group('admin', ['filter' => ['auth', 'role:super_admin'], 'namespace' => 'App\Controllers\Admin'], static function (RouteCollection $routes): void {

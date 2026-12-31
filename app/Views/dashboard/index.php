@@ -1,51 +1,58 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= $this->include('partials/template_notice') ?>
 <div class="dashboard-grid">
     <div class="column">
         <section class="banner">
             <div>
                 <h2><?= lang('App.dashboard.welcome') ?></h2>
                 <p><?= lang('App.dashboard.intro') ?></p>
-                <a class="button button-orange" href="<?= site_url('incoming-letters/create') ?>"><?= lang('App.letters.incoming.register') ?> <?= icon('chevron-right') ?></a>
-                <a class="quiet-link" href="<?= site_url('outgoing-letters/create') ?>"><?= lang('App.letters.outgoing.register') ?></a>
+                <?php if (service('currentUser')->is(\App\Enums\Role::DepartmentAdmin)): ?>
+                    <a class="button button-orange" href="<?= site_url('incoming-letters/create') ?>"><?= lang('App.letters.incoming.register') ?> <?= icon('chevron-right') ?></a>
+                <?php else: ?>
+                    <a class="button button-orange" href="<?= site_url('incoming-letters') ?>"><?= lang('App.dashboard.allIncoming') ?> <?= icon('chevron-right') ?></a>
+                <?php endif ?>
             </div>
             <img src="<?= base_url('assets/img/banner.svg') ?>" alt="" width="240" height="190">
         </section>
 
         <section class="stats" aria-label="<?= esc(lang('App.dashboard.summary'), 'attr') ?>">
-            <div class="card stat"><?= icon('incoming') ?><p><?= lang('App.dashboard.incoming') ?><strong><?= $monthly['incoming'][11] ?></strong></p></div>
-            <div class="card stat"><?= icon('outgoing') ?><p><?= lang('App.dashboard.outgoing') ?><strong><?= $monthly['outgoing'][11] ?></strong></p></div>
+            <div class="card stat"><?= icon('incoming') ?><p><?= lang('App.dashboard.incoming') ?><strong><?= array_sum($status) ?></strong></p></div>
+            <div class="card stat"><?= icon('outgoing') ?><p><?= lang('App.dashboard.outgoing') ?><strong><?= end($monthly['outgoing']) ?></strong></p></div>
             <div class="card stat"><?= icon('clock') ?><p><?= lang('App.dashboard.open') ?><strong><?= $status['new'] + $status['in_progress'] ?></strong></p></div>
             <div class="card stat"><?= icon('check') ?><p><?= lang('App.statuses.completed') ?><strong><?= $status['completed'] ?></strong></p></div>
         </section>
 
         <section class="card">
             <h2><?= lang('App.dashboard.byMonth') ?></h2>
-            <p class="caption"><?= lang('App.dashboard.byMonthCaption') ?></p>
+            <p class="caption"><?= lang('App.dashboard.byMonthCaption', [$today->format('Y')]) ?></p>
             <?= $this->include('partials/monthly_chart') ?>
         </section>
 
         <section class="card">
             <h2><?= lang('App.dashboard.byStatus') ?></h2>
-            <p class="caption"><?= lang('App.dashboard.byStatusCaption') ?></p>
-            <?= $this->include('partials/status_chart') ?>
+            <p class="caption"><?= esc(month_name((int) $today->format('n'))) ?> <?= $today->format('Y') ?></p>
+            <?php if (array_sum($status) === 0): ?>
+                <p class="no-data"><?= lang('App.dashboard.noneThisMonth') ?></p>
+            <?php else: ?>
+                <?= $this->include('partials/status_chart') ?>
+            <?php endif ?>
         </section>
     </div>
 
     <aside class="panel" aria-label="<?= esc(lang('App.dashboard.panel'), 'attr') ?>">
         <?= $this->include('partials/calendar') ?>
         <h2><?= lang('App.dashboard.needsAction') ?></h2>
+        <p class="caption"><?= lang($actions === [] ? 'App.dashboard.nothingToDo' : 'App.dashboard.byReceivedDate') ?></p>
         <ul class="actions">
             <?php foreach ($actions as $s): ?>
-                <?php $due = new DateTimeImmutable($s['due_date']); ?>
+                <?php $received = new DateTimeImmutable($s['received_date']); ?>
                 <li>
-                    <span class="date-box"><strong><?= $due->format('j') ?></strong><?= esc(mb_substr(month_name((int) $due->format('n')), 0, 3)) ?></span>
+                    <span class="date-box"><strong><?= $received->format('j') ?></strong><?= esc(mb_substr(month_name((int) $received->format('n')), 0, 3)) ?></span>
                     <div>
                         <a href="<?= site_url('incoming-letters/' . $s['id']) ?>"><?= esc($s['subject']) ?></a>
-                        <p><?= esc($s['department']) ?></p>
-                        <?= status_badge($s['status']) ?>
+                        <p><?= esc($s['sender_name']) ?></p>
+                        <div class="badges"><?= status_badge($s['status']) ?><?= priority_badge($s['priority']) ?></div>
                     </div>
                 </li>
             <?php endforeach ?>
@@ -58,7 +65,11 @@
             <h2><?= lang('App.dashboard.latest') ?></h2>
             <a href="<?= site_url('incoming-letters') ?>"><?= lang('App.dashboard.viewAll') ?></a>
         </div>
-        <?= view('partials/letter_table', ['letters' => $recent, 'type' => 'incoming']) ?>
+        <?php if ($recent === []): ?>
+            <p class="empty"><?= lang('App.letters.incoming.empty') ?></p>
+        <?php else: ?>
+            <?= view('incoming_letters/table', ['letters' => $recent]) ?>
+        <?php endif ?>
     </section>
 </div>
 <?= $this->endSection() ?>

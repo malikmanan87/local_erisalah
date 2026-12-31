@@ -10,7 +10,7 @@
     </form>
     <?= $this->include('partials/language_switch') ?>
     <a class="icon-button bell" href="<?= site_url('incoming-letters?status=new') ?>" aria-label="<?= esc(lang('App.nav.viewNew'), 'attr') ?>">
-        <?= icon('bell') ?><span class="dot"></span>
+        <?= icon('bell') ?>
     </a>
     <details class="account">
         <summary>

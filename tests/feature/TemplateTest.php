@@ -28,31 +28,25 @@ final class TemplateTest extends FeatureTestCase
     {
         yield 'dashboard' => ['/', 'Welcome to eRisalah'];
 
-        yield 'incoming list' => ['incoming-letters', 'Sender'];
-
         yield 'outgoing list' => ['outgoing-letters', 'Recipient'];
 
-        yield 'incoming form' => ['incoming-letters/create', 'Date received'];
-
         yield 'outgoing form' => ['outgoing-letters/create', 'Date sent'];
-
-        yield 'incoming detail' => ['incoming-letters/8', 'SAMPLE/IN/2026/008'];
 
         yield 'outgoing detail' => ['outgoing-letters/5', 'SAMPLE/OUT/2026/005'];
     }
 
     public function testSearchAndStatusFilterTheList(): void
     {
-        $result = $this->get('incoming-letters', ['q' => 'request', 'status' => 'completed']);
+        $result = $this->get('outgoing-letters', ['q' => 'request', 'status' => 'draft']);
 
-        $result->assertSee('SAMPLE/IN/2026/003');
-        $result->assertDontSee('SAMPLE/IN/2026/005');
-        $result->assertDontSee('SAMPLE/IN/2026/004');
+        $result->assertSee('SAMPLE/OUT/2026/005');
+        $result->assertDontSee('SAMPLE/OUT/2026/004');
+        $result->assertDontSee('SAMPLE/OUT/2026/002');
     }
 
     public function testSearchTextIsEscaped(): void
     {
-        $body = $this->get('incoming-letters', ['q' => '"><script>alert(1)</script>'])->response()->getBody();
+        $body = $this->get('outgoing-letters', ['q' => '"><script>alert(1)</script>'])->response()->getBody();
 
         $this->assertStringNotContainsString('<script>alert(1)', $body);
         $this->assertStringContainsString('No matching letters', $body);
@@ -60,12 +54,12 @@ final class TemplateTest extends FeatureTestCase
 
     public function testNonTextQueryIsIgnored(): void
     {
-        $this->get('incoming-letters', ['q' => ['a'], 'status' => ['b']])->assertStatus(200);
+        $this->get('outgoing-letters', ['q' => ['a'], 'status' => ['b']])->assertStatus(200);
     }
 
     public function testUnknownLetterIsNotFound(): void
     {
         $this->expectException(PageNotFoundException::class);
-        $this->get('incoming-letters/999');
+        $this->get('outgoing-letters/999');
     }
 }

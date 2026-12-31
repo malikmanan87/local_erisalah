@@ -7,6 +7,13 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class DisplayHelperTest extends CIUnitTestCase
 {
+    public function testChartAxisHasRoundSteps(): void
+    {
+        helper('display');
+
+        $this->assertSame([4, 4, 8, 20, 80, 200], array_map(chart_max(...), [0, 4, 5, 9, 66, 101]));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

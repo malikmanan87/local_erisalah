@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Libraries;
+
+use CodeIgniter\HTTP\Files\UploadedFile;
+use CodeIgniter\HTTP\IncomingRequest;
+
+/**
+ * Keeps letter PDFs outside the public folder. They are only sent by a controller
+ * that has checked who is asking.
+ */
+class LetterFiles
+{
+    public const MAX_BYTES = 20 * 1024 * 1024;
+
+    public function __construct(private readonly string $folder = WRITEPATH . 'uploads/letters/')
+    {
+    }
+
+    public function fromRequest(IncomingRequest $request): ?UploadedFile
+    {
+        return $request->getFile('attachment');
+    }
+
+    /**
+     * @return string|null Language key of the problem, or null when the file is acceptable
+     */
+    public function problem(?UploadedFile $file): ?string
+    {
+        if ($file === null || $file->getError() === UPLOAD_ERR_NO_FILE) {
+            return 'App.letters.fileRequired';
+        }
+
+        if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $file->getSize() > self::MAX_BYTES) {
+            return 'App.letters.fileTooLarge';
+        }
+
+        if (! $file->isValid()) {
+            return 'App.letters.fileFailed';
+        }
+
+        // getMimeType() reads the content; the type sent by the browser is not trusted.
+        if (strtolower($file->getClientExtension()) !== 'pdf' || $file->getMimeType() !== 'application/pdf') {
+            return 'App.letters.fileNotPdf';
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{original_name: string, stored_name: string, size: int, sha256: string}
+     */
+    public function store(UploadedFile $file): array
+    {
+        $details = [
+            'original_name' => mb_substr(mb_scrub($file->getClientName()), 0, 255),
+            'stored_name'   => date('Y') . '/' . bin2hex(random_bytes(16)) . '.pdf',
+            'size'          => (int) $file->getSize(),
+            'sha256'        => hash_file('sha256', $file->getTempName()),
+        ];
+        $file->move($this->folder . dirname($details['stored_name']), basename($details['stored_name']));
+
+        return $details;
+    }
+
+    public function path(string $storedName): string
+    {
+        return $this->folder . $storedName;
+    }
+
+    public function delete(string $storedName): void
+    {
+        @unlink($this->path($storedName));
+    }
+}

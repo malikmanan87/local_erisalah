@@ -2,7 +2,7 @@
 
 Sistem web yang dibina dengan CodeIgniter 4 dan MySQL. Dokumen ini ialah peraturan rasmi pembangunan sistem. Baca dahulu sebelum menulis kod, dan kemas kini dokumen ini apabila sesuatu keputusan berubah.
 
-**Status semasa:** Fasa 4 siap di localhost; seterusnya Fasa 5 (pendaftaran surat masuk). Keperluan sistem: [docs/requirements.md](docs/requirements.md). Lihat [Pelan pembangunan](#3-pelan-pembangunan).
+**Status semasa:** Fasa 5: pendaftaran surat masuk siap di localhost; seterusnya semakan dan pengagihan oleh Ketua Jabatan. Keperluan sistem: [docs/requirements.md](docs/requirements.md). Lihat [Pelan pembangunan](#3-pelan-pembangunan).
 
 > **WAJIB:** Setiap perubahan mesti mengikut lima langkah dalam [2.8 Aliran kerja perubahan](#28-aliran-kerja-perubahan-wajib). Deploy ke Live Server tanpa kebenaran adalah dilarang.
 
@@ -89,7 +89,7 @@ erisalah/
 - Bahagian yang berulang diletakkan dalam `partials/`. Jangan salin kod yang sama ke banyak halaman.
 - CSS, JS dan imej disimpan dalam `public/assets/` dan dipanggil dengan `base_url()`.
 - Elakkan CSS dan JS terus dalam view.
-- Data contoh berada dalam `app/Libraries/SampleData.php` dan mesti diganti dengan Model dalam Fasa 3.
+- Data contoh surat keluar berada dalam `app/Libraries/SampleData.php` dan mesti diganti dengan `LetterModel` apabila modul surat keluar dibina.
 - Jangan salin fail, ikon atau logo daripada template berbayar tanpa lesen.
 - Paparan mesti berfungsi pada telefon dan komputer.
 
@@ -101,6 +101,8 @@ erisalah/
 - Kata laluan disimpan dengan `password_hash()` dan disemak dengan `password_verify()`.
 - Kebenaran pengguna disemak di pelayan. Menyembunyikan butang tidak mencukupi.
 - Muat naik disahkan dari segi jenis dan saiz, dinamakan semula, dan disimpan dalam `writable/uploads/`.
+- Semua bacaan surat masuk bermula dengan `LetterModel::incomingFor()`, yang menapis mengikut jabatan dan tahap Sulit.
+- Had PDF ialah 20 MB. PHP di pelayan mesti ada `upload_max_filesize` sekurang-kurangnya 20M dan `post_max_size` sekurang-kurangnya 25M; semak di Live sebelum deploy.
 - Kata laluan dan kunci hanya disimpan dalam `.env`.
 - Pelayan sebenar mesti menggunakan `CI_ENVIRONMENT = production` dan HTTPS.
 
@@ -200,7 +202,8 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [x] Reka jadual dan hubungan (cadangan)
 - [ ] Pengesahan reka bentuk oleh pemilik sistem
 - [x] Tulis migration dan seeder untuk jabatan, pengguna dan audit
-- [ ] Tulis migration untuk jadual surat
+- [x] Tulis migration untuk jadual surat, lampiran dan nombor siri
+- [ ] Tulis migration untuk tugasan, penerima dan notifikasi
 
 ### Fasa 4: Log masuk dan kawalan akses
 - [x] Log masuk dan log keluar
@@ -208,7 +211,14 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [x] Pengurusan jabatan dan pengguna
 
 ### Fasa 5: Modul utama
-- [ ] Bina satu modul pada satu masa, mengikut langkah di bahagian 4
+Bina satu modul pada satu masa, mengikut langkah di bahagian 4.
+
+- [x] Pendaftaran surat masuk, PDF, nombor pendaftaran dan audit
+- [ ] Semakan, pengagihan dan tindakan pegawai
+- [ ] Surat keluar dan kelulusan
+- [ ] Penghantaran antara jabatan
+- [ ] Notifikasi dan peringatan
+- [ ] Carian penuh, laporan dan eksport
 
 ### Fasa 6: Ujian dan pelancaran
 - [ ] Uji semua fungsi dan peranan
@@ -242,6 +252,10 @@ eRisalah menggunakan persekitaran sendiri dalam `C:\erisalah-server`. Ia berasin
 - PHP 8.5 disimpan dalam `C:\erisalah-server\php-8.5` sekiranya Live dinaik taraf nanti.
 - MariaDB 12.3 dalam `C:\erisalah-server\mariadb` tidak lagi digunakan.
 - Apache XAMPP masih menggunakan PHP 8.2, jadi jangan buka sistem melalui `http://localhost/erisalah/`.
+
+### phpMyAdmin
+
+Buka <http://localhost/phpmyadmin/> dan pilih pelayan **eRisalah (3307)**. Gunakan untuk melihat data sahaja; struktur jadual diubah melalui migration.
 
 ### Mula dan henti
 
@@ -319,3 +333,5 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 | **RBM-020** | 2026-12-31 | Tukar nama pangkalan data kepada `erisalah_db` | `.env` (luar Git), `README.md` | Pangkalan data lama masih kosong, jadi tiada data dipindahkan | **SELESAI (Localhost)** | `e1b5775` |
 | **RBM-019** | 2026-12-31 | Bina jadual asas, log masuk dengan ID pengguna, peranan, pengurusan jabatan dan pengguna; akaun demo | `app/Database`, `app/Models`, `app/Controllers/Auth.php`, `app/Controllers/Admin`, `app/Filters`, `app/Commands`, `app/Views`, `tests` | Semua halaman memerlukan log masuk; Super Admin mendaftar jabatan dan pengguna; modul surat masih data contoh | **SELESAI (Localhost)** | `5193f6c` |
 | **RBM-021** | 2026-12-31 | Sistem dwibahasa, English dan Bahasa Melayu | `app/Language`, `app/Filters/LocaleFilter.php`, `app/Controllers/Language.php`, `app/Views`, `public/assets` | Bahasa ditukar dengan butang EN/BM dan disimpan pada akaun; satu commit dengan RBM-019 kerana fail yang sama terlibat | **SELESAI (Localhost)** | `5193f6c` |
+| **RBM-022** | 2026-12-31 | Pendaftaran surat masuk sebenar: rekod, PDF, nombor pendaftaran dan audit | `app/Controllers/IncomingLetters.php`, `app/Models/LetterModel.php`, `app/Models/AttachmentModel.php`, `app/Libraries/LetterFiles.php`, `app/Database/Migrations`, `app/Views/incoming_letters`, `app/Views/dashboard`, `app/Language`, `tests` | Admin Jabatan mendaftar surat; akses dihadkan mengikut jabatan dan tahap Sulit; dashboard menggunakan rekod sebenar; surat keluar masih data contoh | **SELESAI (Localhost)** | `HASH` |
+| **RBM-023** | 2026-12-31 | Tambah pelayan eRisalah (3307) dalam phpMyAdmin | `C:\xampp\phpMyAdmin\config.inc.php` (luar Git) | `erisalah_db` boleh dilihat dalam phpMyAdmin; pelayan 3306 kekal pilihan asal; sandaran `config.inc.php.bak-2026-12-31` | **SELESAI (Localhost)** | Tiada (luar Git) |

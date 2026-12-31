@@ -14,9 +14,6 @@
         <div><dt><?= lang("App.letters.{$type}.party") ?></dt><dd><?= esc($letter['correspondent']) ?></dd></div>
         <div><dt><?= lang('App.letters.department') ?></dt><dd><?= esc($letter['department']) ?></dd></div>
         <div><dt><?= lang('App.letters.category') ?></dt><dd><?= lang('App.categories.' . $letter['category']) ?></dd></div>
-        <?php if ($type === 'incoming'): ?>
-            <div><dt><?= lang('App.letters.dueDate') ?></dt><dd><?= esc(format_date($letter['due_date'])) ?></dd></div>
-        <?php endif ?>
     </dl>
 </section>
 <?= $this->endSection() ?>

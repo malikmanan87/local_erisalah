@@ -27,6 +27,22 @@
         });
     });
 
+    // The server checks the size as well; this avoids a long upload that would be refused.
+    document.querySelectorAll('input[data-max-bytes]').forEach((input) => {
+        input.addEventListener('change', () => {
+            const tooLarge = input.files[0]?.size > Number(input.dataset.maxBytes);
+            input.setCustomValidity(tooLarge ? input.dataset.tooLarge : '');
+            input.reportValidity();
+        });
+    });
+
+    // A double click must not register the same letter twice.
+    document.querySelectorAll('form[data-submit-once]').forEach((form) => {
+        const button = form.querySelector('[type=submit]');
+        form.addEventListener('submit', () => { button.disabled = true; });
+        addEventListener('pageshow', () => { button.disabled = false; });
+    });
+
     const account = document.querySelector('.account');
     document.addEventListener('click', (e) => {
         if (account?.open && !account.contains(e.target)) account.open = false;

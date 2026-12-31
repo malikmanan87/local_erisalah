@@ -6,7 +6,7 @@ use App\Libraries\SampleData;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
 /**
- * Incoming and outgoing letters share the same views. $type is set in Routes.
+ * Template pages for outgoing letters. $type is set in Routes.
  */
 class Letters extends BaseController
 {
@@ -15,17 +15,17 @@ class Letters extends BaseController
         $search = $this->queryText('q');
         $status = $this->queryText('status');
 
-        if (! in_array($status, SampleData::STATUSES[$type], true)) {
+        if (! in_array($status, SampleData::STATUSES, true)) {
             $status = '';
         }
 
         return view('letters/index', [
             'title'         => $this->title($type),
             'type'          => $type,
-            'letters'       => (new SampleData())->search($type, $search, $status),
+            'letters'       => (new SampleData())->search($search, $status),
             'search'        => $search,
             'status'        => $status,
-            'statusOptions' => SampleData::STATUSES[$type],
+            'statusOptions' => SampleData::STATUSES,
         ]);
     }
 
@@ -39,7 +39,7 @@ class Letters extends BaseController
 
     public function show(string $type, string $id): string
     {
-        $letter = (new SampleData())->find($type, (int) $id);
+        $letter = (new SampleData())->find((int) $id);
 
         if ($letter === null) {
             throw PageNotFoundException::forPageNotFound();

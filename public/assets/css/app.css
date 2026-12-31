@@ -164,6 +164,13 @@ a { color: var(--blue); }
 .badge-blue { background: var(--blue-soft); color: var(--blue); }
 .badge-orange { background: #fdebdc; color: #96400a; }
 .badge-green { background: #dff3e4; color: #146b2d; }
+.badge-red { background: #fbdfe3; color: #8c1526; }
+.badge-dark { background: #2b2d3f; color: #fff; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.no-data { padding: 24px 0 6px; color: var(--text-muted); }
+.attachments { margin-top: 26px; }
+.attachments ul { margin-top: 12px; }
+.attachments a { overflow-wrap: anywhere; }
 .badge-gray { background: #ececf0; color: #4b4e60; }
 
 /* Forms */
@@ -177,7 +184,7 @@ input::placeholder { color: var(--text-muted); }
 .filters label { flex: 0 1 210px; }
 .filters .button { min-height: 50px; border-radius: 25px; }
 .form { max-width: 1000px; }
-.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 30px; align-items: end; margin-top: 22px; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 30px; align-items: start; margin-top: 22px; }
 .full { grid-column: 1 / -1; }
 .form-actions { display: flex; align-items: center; gap: 10px; margin-top: 26px; }
 .back-link { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 14px; }
