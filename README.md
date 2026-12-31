@@ -285,4 +285,4 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 | **RBM-009** | 2026-12-31 | Tukar PHP localhost daripada 8.5 kepada 8.4 | `C:\erisalah-server\php` (luar Git), `README.md` | Ujian localhost menggunakan siri PHP yang sama dengan Live | **SELESAI (Localhost)** | `ede3528` |
 | **RBM-010** | 2026-12-31 | Guna format RBM-XXX untuk log perubahan | `README.md` | Setiap perubahan boleh dijejak melalui ID dan nombor commit | **SELESAI (Localhost)** | `ede3528` |
 | **RBM-011** | 2026-12-31 | Guna tiga peraturan IDAM: tag pemulihan, pemisahan Langkah 4 dan 5, `rclone copy` sekali sahaja | `README.md` | Revert lebih mudah; tiada deploy tanpa YA; risiko SSH disekat berkurang | **SELESAI (Localhost)** | `ede3528` |
-| **RBM-012** | 2026-12-31 | Rekod versi pangkalan data Live dan peraturan keserasian SQL | `README.md` | SQL yang ditulis di localhost mesti boleh berjalan pada MySQL 8.0 | **SELESAI (Localhost)** | Belum commit |
+| **RBM-012** | 2026-12-31 | Rekod versi pangkalan data Live dan peraturan keserasian SQL | `README.md` | SQL yang ditulis di localhost mesti boleh berjalan pada MySQL 8.0 | **SELESAI (Localhost)** | `a0f1f6f` |
