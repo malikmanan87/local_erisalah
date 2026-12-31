@@ -23,30 +23,30 @@ final class TemplateTest extends CIUnitTestCase
 
     public static function pages(): iterable
     {
-        yield 'dashboard' => ['/', 'Selamat datang ke eRisalah'];
+        yield 'dashboard' => ['/', 'Welcome to eRisalah'];
 
-        yield 'login' => ['login', 'Log masuk ke akaun anda'];
+        yield 'login' => ['login', 'Log in to your account'];
 
-        yield 'incoming list' => ['incoming-letters', 'Pengirim'];
+        yield 'incoming list' => ['incoming-letters', 'Sender'];
 
-        yield 'outgoing list' => ['outgoing-letters', 'Penerima'];
+        yield 'outgoing list' => ['outgoing-letters', 'Recipient'];
 
-        yield 'incoming form' => ['incoming-letters/create', 'Tarikh terima'];
+        yield 'incoming form' => ['incoming-letters/create', 'Date received'];
 
-        yield 'outgoing form' => ['outgoing-letters/create', 'Tarikh hantar'];
+        yield 'outgoing form' => ['outgoing-letters/create', 'Date sent'];
 
-        yield 'incoming detail' => ['incoming-letters/8', 'CONTOH/M/2026/008'];
+        yield 'incoming detail' => ['incoming-letters/8', 'SAMPLE/IN/2026/008'];
 
-        yield 'outgoing detail' => ['outgoing-letters/5', 'CONTOH/K/2026/005'];
+        yield 'outgoing detail' => ['outgoing-letters/5', 'SAMPLE/OUT/2026/005'];
     }
 
     public function testSearchAndStatusFilterTheList(): void
     {
-        $result = $this->get('incoming-letters', ['q' => 'permohonan', 'status' => 'completed']);
+        $result = $this->get('incoming-letters', ['q' => 'request', 'status' => 'completed']);
 
-        $result->assertSee('CONTOH/M/2026/003');
-        $result->assertDontSee('CONTOH/M/2026/005');
-        $result->assertDontSee('CONTOH/M/2026/004');
+        $result->assertSee('SAMPLE/IN/2026/003');
+        $result->assertDontSee('SAMPLE/IN/2026/005');
+        $result->assertDontSee('SAMPLE/IN/2026/004');
     }
 
     public function testSearchTextIsEscaped(): void
@@ -54,7 +54,7 @@ final class TemplateTest extends CIUnitTestCase
         $body = $this->get('incoming-letters', ['q' => '"><script>alert(1)</script>'])->response()->getBody();
 
         $this->assertStringNotContainsString('<script>alert(1)', $body);
-        $this->assertStringContainsString('Tiada surat yang sepadan', $body);
+        $this->assertStringContainsString('No matching letters', $body);
     }
 
     public function testNonTextQueryIsIgnored(): void

@@ -1,14 +1,14 @@
 <?php
 $path = trim(uri_string(), '/');
-$menu = ['incoming' => 'Surat Masuk', 'outgoing' => 'Surat Keluar'];
+$menu = ['incoming' => 'Incoming Letters', 'outgoing' => 'Outgoing Letters'];
 ?>
 <aside class="sidebar" id="sidebar">
-    <a class="brand" href="<?= site_url('/') ?>" aria-label="eRisalah, papan pemuka">
+    <a class="brand" href="<?= site_url('/') ?>" aria-label="eRisalah, dashboard">
         <?= icon('logo') ?><span class="label">eRisalah</span>
     </a>
-    <nav aria-label="Menu utama">
-        <a class="nav-item <?= $path === '' ? 'active' : '' ?>" href="<?= site_url('/') ?>" title="Papan Pemuka">
-            <span class="menu-icon"><?= icon('dashboard') ?></span><span class="label">Papan Pemuka</span>
+    <nav aria-label="Main menu">
+        <a class="nav-item <?= $path === '' ? 'active' : '' ?>" href="<?= site_url('/') ?>" title="Dashboard">
+            <span class="menu-icon"><?= icon('dashboard') ?></span><span class="label">Dashboard</span>
         </a>
         <?php foreach ($menu as $key => $label): ?>
             <?php $base = $key . '-letters'; $active = str_starts_with($path, $base); ?>
@@ -17,11 +17,11 @@ $menu = ['incoming' => 'Surat Masuk', 'outgoing' => 'Surat Keluar'];
             </a>
             <?php if ($active): ?>
                 <div class="submenu">
-                    <a href="<?= site_url($base) ?>" <?= $path === $base ? 'aria-current="page"' : '' ?>>Senarai</a>
-                    <a href="<?= site_url($base . '/create') ?>" <?= $path === $base . '/create' ? 'aria-current="page"' : '' ?>>Daftar baharu</a>
+                    <a href="<?= site_url($base) ?>" <?= $path === $base ? 'aria-current="page"' : '' ?>>All letters</a>
+                    <a href="<?= site_url($base . '/create') ?>" <?= $path === $base . '/create' ? 'aria-current="page"' : '' ?>>Register new</a>
                 </div>
             <?php endif ?>
         <?php endforeach ?>
     </nav>
-    <p class="sidebar-footer label">Sistem Rekod Surat Masuk dan Keluar</p>
+    <p class="sidebar-footer label">Incoming and Outgoing Letter Records</p>
 </aside>

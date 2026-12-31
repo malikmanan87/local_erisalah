@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="en">
 <head>
     <?= $this->include('partials/head') ?>
 </head>
 <body>
-    <a class="skip-link" href="#content">Terus ke kandungan</a>
+    <a class="skip-link" href="#content">Skip to content</a>
     <?= $this->include('partials/sidebar') ?>
     <div class="backdrop" data-menu-close></div>
     <div class="page">
         <?= $this->include('partials/header') ?>
         <main id="content" class="content">
-            <p class="notice"><strong>Templat.</strong> Semua rekod dan angka ialah data contoh. Fungsi simpan belum aktif.</p>
+            <p class="notice"><strong>Template.</strong> All records and figures are sample data. Saving is not active yet.</p>
             <?= $this->renderSection('content') ?>
         </main>
         <?= $this->include('partials/footer') ?>

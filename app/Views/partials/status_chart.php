@@ -6,7 +6,7 @@ $offset = 0.0;
 $colors = ['new' => 'blue', 'in_progress' => 'orange', 'completed' => 'green'];
 ?>
 <div class="donut">
-    <svg viewBox="0 0 170 170" role="img" aria-label="Pecahan status surat masuk, jumlah <?= $total ?>">
+    <svg viewBox="0 0 170 170" role="img" aria-label="Incoming letters by status, total <?= $total ?>">
         <g transform="rotate(-90 85 85)">
             <?php foreach ($status as $key => $n): ?>
                 <?php $length = $n / $total * $circumference; ?>
@@ -17,7 +17,7 @@ $colors = ['new' => 'blue', 'in_progress' => 'orange', 'completed' => 'green'];
             <?php endforeach ?>
         </g>
         <text class="donut-total" x="85" y="88" text-anchor="middle"><?= $total ?></text>
-        <text class="axis" x="85" y="106" text-anchor="middle">surat</text>
+        <text class="axis" x="85" y="106" text-anchor="middle">letters</text>
     </svg>
     <ul class="donut-list">
         <?php foreach ($status as $key => $n): ?>

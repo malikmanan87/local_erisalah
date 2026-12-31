@@ -2,11 +2,11 @@
     <table class="table letter-table">
         <thead>
             <tr>
-                <th>No. rujukan</th>
-                <th>Tarikh</th>
-                <th><?= $type === 'incoming' ? 'Pengirim' : 'Penerima' ?></th>
-                <th>Perkara</th>
-                <th>Bahagian</th>
+                <th>Reference no.</th>
+                <th>Date</th>
+                <th><?= $type === 'incoming' ? 'Sender' : 'Recipient' ?></th>
+                <th>Subject</th>
+                <th>Department</th>
                 <th>Status</th>
             </tr>
         </thead>
@@ -14,7 +14,7 @@
             <?php foreach ($letters as $s): ?>
                 <tr>
                     <td><a href="<?= site_url($type . '-letters/' . $s['id']) ?>"><?= esc($s['reference_no']) ?></a></td>
-                    <td><?= esc(format_date_ms($s['date'])) ?></td>
+                    <td><?= esc(format_date($s['date'])) ?></td>
                     <td><?= esc($s['correspondent']) ?></td>
                     <td class="wide"><?= esc($s['subject']) ?></td>
                     <td><?= esc($s['department']) ?></td>

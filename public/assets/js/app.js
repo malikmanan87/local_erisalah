@@ -18,7 +18,7 @@
     document.querySelectorAll('form[data-template-form]').forEach((form) => {
         form.addEventListener('submit', (e) => {
             e.preventDefault();
-            toast.textContent = 'Ini paparan templat. Tiada maklumat dihantar atau disimpan.';
+            toast.textContent = 'This is a template page. Nothing was sent or saved.';
             toast.hidden = false;
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => { toast.hidden = true; }, 5000);
@@ -47,7 +47,7 @@
             crosshair.setAttribute('x1', x);
             crosshair.setAttribute('x2', x);
             crosshair.removeAttribute('hidden');
-            tooltip.textContent = `${month}\nMasuk: ${incoming}\nKeluar: ${outgoing}`;
+            tooltip.textContent = `${month}\nIncoming: ${incoming}\nOutgoing: ${outgoing}`;
             tooltip.hidden = false;
             tooltip.style.left = `${index > rows.length / 2 ? x * scale - tooltip.offsetWidth - 12 : x * scale + 12}px`;
         });

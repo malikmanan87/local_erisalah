@@ -52,7 +52,8 @@ erisalah/
 ### 2.2 Bahasa dan penamaan
 
 - **Kod dalam Bahasa Inggeris:** nama fail, class, method, pemboleh ubah, class CSS, route, jadual, lajur dan komen.
-- **Bahasa Melayu:** perbualan, dokumentasi ini dan teks yang dilihat pengguna sistem.
+- **Antara muka sistem dalam Bahasa Inggeris:** menu, tajuk, label, butang, status, mesej dan ralat.
+- **Bahasa Melayu:** perbualan dan dokumentasi ini sahaja.
 
 | Perkara | Format | Contoh |
 |---|---|---|
@@ -293,3 +294,4 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 | **RBM-013** | 2026-12-31 | Tukar pangkalan data localhost daripada MariaDB 12.3 kepada MySQL 8.0.46 | `C:\erisalah-server\mysql`, `mula.bat`, `henti.bat` (luar Git), `README.md` | SQL diuji pada versi yang sama dengan Live; tiada data terlibat | **SELESAI (Localhost)** | `9973afe` |
 | **RBM-014** | 2026-12-31 | Bina template eRisalah (surat masuk/keluar) berdasarkan gaya demo Tixia | `app/Controllers`, `app/Views`, `app/Libraries/SampleData.php`, `app/Helpers/display_helper.php`, `app/Config/Routes.php`, `public/assets`, `tests/feature` | Papan pemuka, senarai, borang, butiran dan log masuk boleh dilihat; data contoh, belum menyimpan | **SELESAI (Localhost)** | `4e3381a` |
 | **RBM-015** | 2026-12-31 | Tukar peraturan penamaan: kod dan nama fail dalam Bahasa Inggeris | `README.md` (2.2) | Penamaan seragam; teks paparan kekal Bahasa Melayu | **SELESAI (Localhost)** | `3b5adcc` |
+| **RBM-016** | 2026-12-31 | Tukar antara muka sistem kepada Bahasa Inggeris | `app/Views`, `app/Controllers`, `app/Helpers`, `app/Libraries`, `public/assets/js/app.js`, `tests/feature`, `README.md` (2.2) | Menu, label, status, mesej dan data contoh dalam Bahasa Inggeris | **SELESAI (Localhost)** | Belum commit |

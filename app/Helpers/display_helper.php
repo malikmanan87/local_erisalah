@@ -1,6 +1,6 @@
 <?php
 
-const MONTHS_MS = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 if (! function_exists('icon')) {
     function icon(string $name): string
@@ -10,8 +10,8 @@ if (! function_exists('icon')) {
     }
 }
 
-if (! function_exists('format_date_ms')) {
-    function format_date_ms(string $date): string
+if (! function_exists('format_date')) {
+    function format_date(string $date): string
     {
         if ($date === '') {
             return '-';
@@ -19,7 +19,7 @@ if (! function_exists('format_date_ms')) {
 
         $d = new DateTimeImmutable($date);
 
-        return $d->format('j') . ' ' . MONTHS_MS[(int) $d->format('n') - 1] . ' ' . $d->format('Y');
+        return $d->format('j F Y');
     }
 }
 
@@ -27,11 +27,11 @@ if (! function_exists('status_label')) {
     function status_label(string $status): string
     {
         return [
-            'new'         => 'Baharu',
-            'in_progress' => 'Dalam tindakan',
-            'completed'   => 'Selesai',
-            'draft'       => 'Draf',
-            'sent'        => 'Dihantar',
+            'new'         => 'New',
+            'in_progress' => 'In progress',
+            'completed'   => 'Completed',
+            'draft'       => 'Draft',
+            'sent'        => 'Sent',
         ][$status] ?? $status;
     }
 }
