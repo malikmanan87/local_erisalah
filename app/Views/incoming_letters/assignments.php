@@ -42,7 +42,7 @@
                             }) ?></small>
                             <p><?= nl2br(esc($update['note'])) ?></p>
                             <?php if ($update['attachment_id'] !== null): ?>
-                                <a href="<?= site_url("incoming-letters/{$letter['id']}/attachments/{$update['attachment_id']}") ?>" target="_blank" rel="noopener"><?= esc($update['original_name']) ?></a>
+                                <a href="<?= site_url("incoming-letters/{$letter['id']}/attachments/{$update['attachment_id']}") ?>" target="_blank" rel="noopener" data-pdf><?= esc($update['original_name']) ?></a>
                             <?php endif ?>
                         </div>
                     <?php endforeach ?>

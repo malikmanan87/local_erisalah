@@ -63,6 +63,7 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Notifikasi dan peringatan dalam sistem (RBM-037)
 - [x] Pemerhati hanya memberi remark, tanpa mengubah status (RBM-038)
 - [x] Tukar pegawai bagi tugasan yang belum selesai (RBM-039)
+- [x] PDF dipaparkan dalam tetingkap di halaman yang sama (RBM-040)
 - [ ] Carian penuh, laporan dan eksport
 
 ## Fasa 6: Ujian dan pelancaran

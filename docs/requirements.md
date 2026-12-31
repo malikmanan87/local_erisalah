@@ -79,6 +79,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 - Jabatan pemilik dan nama pendaftar tidak boleh diubah. Nombor turutan boleh diubah dengan sebab (bahagian 3.4).
 - PDF boleh diganti; PDF lama disimpan dan hanya dilihat oleh Admin dan Ketua Jabatan.
 - Admin boleh menukar Biasa kepada Sulit. Hanya Ketua Jabatan boleh menukar Sulit kepada Biasa.
+- PDF dibuka dalam tetingkap di atas halaman yang sama, dengan pilihan untuk membukanya di tab baharu. Pada telefon, atau pelayar tanpa pemapar PDF, pautan dibuka terus.
 - Setiap perubahan direkod dengan nama, masa, nilai lama dan nilai baharu.
 - Borang yang dibuka sebelum surat berubah akan ditolak, dan pengguna diminta menyemak semula.
 

@@ -81,6 +81,8 @@ return [
         'activated' => '{0} is now active.',
         'deactivated' => '{0} is now inactive.',
         'pages'     => 'Pages',
+        'close'     => 'Close',
+        'openInTab' => 'Open in a new tab',
     ],
     'nav' => [
         'main'           => 'Main menu',

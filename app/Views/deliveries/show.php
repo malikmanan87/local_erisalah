@@ -19,7 +19,7 @@
         <div><dt><?= lang('App.letters.outgoing.partyDate') ?></dt><dd><?= esc(format_date($delivery['sent_date'])) ?></dd></div>
         <div><dt><?= lang('App.letters.category') ?></dt><dd><?= lang('App.categories.' . $delivery['category']) ?></dd></div>
         <div><dt><?= lang('App.letters.confidentiality') ?></dt><dd><?= lang('App.confidentialities.' . $delivery['confidentiality']) ?></dd></div>
-        <div><dt><?= lang('App.letters.attachment') ?></dt><dd><a href="<?= $deliveryUrl ?>/attachment" target="_blank" rel="noopener"><?= esc($attachment['original_name']) ?></a></dd></div>
+        <div><dt><?= lang('App.letters.attachment') ?></dt><dd><a href="<?= $deliveryUrl ?>/attachment" target="_blank" rel="noopener" data-pdf><?= esc($attachment['original_name']) ?></a></dd></div>
     </dl>
 </section>
 <section class="card follow-up">

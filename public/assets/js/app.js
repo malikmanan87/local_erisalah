@@ -30,6 +30,24 @@
         });
     });
 
+    // Letters open on the same page. Phones, and browsers without a PDF viewer, follow the link instead.
+    const viewer = document.querySelector('[data-pdf-viewer]');
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest('a[data-pdf]');
+        if (!link || !viewer || !navigator.pdfViewerEnabled || smallScreen.matches || e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+        e.preventDefault();
+        const frame = document.createElement('iframe');
+        frame.title = viewer.querySelector('h2').textContent = link.textContent;
+        frame.src = viewer.querySelector('[data-pdf-tab]').href = link.href;
+        viewer.append(frame);
+        viewer.showModal();
+    });
+    viewer?.addEventListener('click', (e) => {
+        if (e.target === viewer) viewer.close();
+    });
+    viewer?.addEventListener('close', () => viewer.querySelector('iframe')?.remove());
+
     // A double click must not register the same letter twice.
     document.querySelectorAll('form[data-submit-once]').forEach((form) => {
         const button = form.querySelector('[type=submit]');

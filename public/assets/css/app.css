@@ -78,6 +78,14 @@ a { color: var(--blue); }
 .button-orange { min-height: 50px; padding: 8px 26px; background: var(--orange-button); color: #fff; }
 .button-orange:hover { background: #a54103; }
 .button-center { display: flex; width: fit-content; margin: 28px auto 0; }
+.pdf-viewer { width: min(1100px, calc(100vw - 48px)); max-width: none; height: calc(100vh - 48px); max-height: none; padding: 0; border: 0; border-radius: 8px; overflow: hidden; }
+.pdf-viewer[open] { display: flex; flex-direction: column; }
+.pdf-viewer::backdrop { background: rgb(22 24 43 / .6); }
+.pdf-viewer header { display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 24px; border-bottom: 1px solid var(--border); }
+.pdf-viewer h2 { margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-viewer :is(.quiet-link, .button) { flex: none; white-space: nowrap; }
+.pdf-viewer iframe { flex: 1; width: 100%; border: 0; }
+:root:has(.pdf-viewer[open]) { overflow: hidden; }
 .quiet-link { display: inline-block; padding: 9px 12px; color: var(--text-muted); font-weight: 500; }
 
 /* Content */

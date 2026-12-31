@@ -80,6 +80,8 @@ return [
         'activated' => '{0} kini aktif.',
         'deactivated' => '{0} kini tidak aktif.',
         'pages'     => 'Halaman',
+        'close'     => 'Tutup',
+        'openInTab' => 'Buka di tab baharu',
     ],
     'nav' => [
         'main'           => 'Menu utama',

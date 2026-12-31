@@ -16,6 +16,7 @@
         <?= $this->include('partials/footer') ?>
     </div>
     <?= $this->include('partials/toast') ?>
+    <?= $this->include('partials/pdf_viewer') ?>
     <script src="<?= base_url('assets/js/app.js') ?>" defer></script>
 </body>
 </html>
