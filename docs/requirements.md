@@ -1,0 +1,132 @@
+# Keperluan dan reka bentuk eRisalah
+
+**Status:** cadangan, menunggu pengesahan pemilik sistem. Bahagian yang ditanda *(cadangan)* belum disahkan.
+
+Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-12-31.
+
+## 1. Keputusan yang disahkan
+
+| Perkara | Keputusan |
+|---|---|
+| Nama sistem | eRisalah |
+| Skop | Surat masuk dan surat keluar dibina sekali |
+| Pemilihan pegawai | Ketua Jabatan sahaja |
+| Penerima tugasan | Boleh lebih daripada seorang; status dijejak bagi setiap pegawai |
+| Tahap kerahsiaan | Biasa dan Sulit |
+| Log masuk | Akaun khas eRisalah, dicipta oleh Super Admin |
+| Notifikasi | Dalam sistem dahulu, e-mel kemudian |
+| Pengguna | Seorang pengguna untuk satu jabatan sahaja |
+| Jabatan | Sedia untuk semua jabatan; jabatan mesti didaftarkan dahulu |
+| Antara jabatan | Jabatan berdaftar boleh berkomunikasi melalui sistem |
+
+## 2. Peranan
+
+| Peranan | Kod | Kebenaran |
+|---|---|---|
+| Super Admin | `super_admin` | Urus jabatan, pengguna dan tetapan. Tidak membuka kandungan surat Sulit *(cadangan)* |
+| Admin Jabatan | `department_admin` | Daftar surat, terima surat antara jabatan, arkib rekod jabatan |
+| Ketua Jabatan | `department_head` | Semak, agih, luluskan surat keluar, pantau |
+| Pegawai | `officer` | Ambil tindakan ke atas surat yang ditugaskan, sediakan draf surat keluar |
+| Viewer | `viewer` | Lihat surat Biasa jabatannya sahaja |
+
+- Lebih daripada seorang boleh memegang peranan Ketua Jabatan dalam satu jabatan, untuk pegawai yang diberi kuasa atau pemangku *(cadangan)*.
+- Setiap jabatan hanya melihat rekodnya sendiri. Semakan ini dibuat di pelayan bagi setiap permintaan.
+- Surat Sulit hanya dilihat oleh pendaftar, Ketua Jabatan dan pegawai yang ditugaskan.
+- Jabatan boleh menerima surat hanya jika ia aktif dan mempunyai sekurang-kurangnya seorang Admin dan seorang Ketua Jabatan *(cadangan)*.
+
+## 3. Aliran surat masuk
+
+1. Admin mendaftar surat dan memuat naik PDF. Nombor pendaftaran dijana, contohnya `JTM/IN/2026/0001`.
+2. Ketua Jabatan menerima notifikasi dan menyemak surat.
+3. Ketua Jabatan memilih pegawai, memberi arahan dan menetapkan tarikh akhir, atau memulangkan surat kepada Admin dengan catatan.
+4. Pegawai mengemas kini tindakan, menulis catatan dan memuat naik dokumen.
+5. Surat selesai apabila semua pegawai yang ditugaskan selesai.
+6. Admin mengarkibkan surat. Rekod surat tidak dipadam.
+
+| Status | Kod | Maksud |
+|---|---|---|
+| New | `new` | Didaftarkan, belum dibuka oleh Ketua Jabatan |
+| Under review | `under_review` | Sedang disemak oleh Ketua Jabatan |
+| Returned | `returned` | Dipulangkan kepada Admin *(cadangan)* |
+| Distributed | `distributed` | Telah diserahkan kepada pegawai |
+| In progress | `in_progress` | Pegawai sedang mengambil tindakan |
+| Awaiting reply | `awaiting_reply` | Menunggu jawapan pihak luar |
+| Completed | `completed` | Semua tindakan selesai |
+| Archived | `archived` | Disimpan sebagai arkib |
+
+"Overdue" dikira daripada tarikh akhir dan tidak disimpan sebagai status.
+
+## 4. Aliran surat keluar *(cadangan)*
+
+Dokumen keperluan tidak meliputi surat keluar. Aliran ini perlu disahkan.
+
+1. Admin atau Pegawai menyediakan draf, memuat naik PDF dan memilih penerima: jabatan berdaftar, pihak luar, atau kedua-duanya.
+2. Ketua Jabatan meluluskan, atau memulangkan draf dengan catatan.
+3. Nombor surat keluar dijana selepas kelulusan, contohnya `JTM/OUT/2026/0001`.
+4. Surat kepada jabatan berdaftar dihantar terus melalui sistem. Surat kepada pihak luar dihantar secara manual, kemudian Admin merekod tarikh dan cara penghantaran.
+
+Status: `draft`, `pending_approval`, `returned`, `approved`, `sent`, `archived`.
+
+## 5. Komunikasi antara jabatan *(cadangan)*
+
+1. Jabatan A menghantar surat keluar kepada Jabatan B.
+2. Surat muncul dalam kotak "To receive" Admin Jabatan B, bersama PDF. Tiada imbasan atau kemasukan data semula.
+3. Admin Jabatan B menerima surat. Sistem mencipta rekod surat masuk milik Jabatan B dengan nombor pendaftarannya sendiri. Admin juga boleh menolak surat yang tersilap jabatan, dengan sebab.
+4. Surat itu mengikut aliran surat masuk biasa dalam Jabatan B.
+5. Jabatan B membalas dengan surat keluar yang dipautkan kepada surat asal, jadi kedua-dua jabatan melihat rantaian surat dan balasan.
+
+Had maklumat:
+
+- Jabatan A hanya melihat status penghantaran: Sent, Received, Rejected atau Completed. Arahan, catatan dan nama pegawai Jabatan B tidak dipaparkan.
+- Tahap Sulit dibawa bersama surat dan tidak boleh diturunkan oleh jabatan penerima.
+- Komunikasi dibuat melalui surat rasmi dan balasan, bukan ruang sembang, supaya setiap urusan mempunyai rekod.
+
+## 6. Medan surat masuk
+
+| Medan | Lajur | Wajib |
+|---|---|---|
+| No. pendaftaran (dijana) | `registration_no` | Ya |
+| No. rujukan surat | `reference_no` | Ya |
+| Tarikh surat | `letter_date` | Ya |
+| Tarikh penerimaan | `received_date` | Ya |
+| Daripada | `sender_name` atau `sender_department_id` | Ya |
+| Perkara | `subject` | Ya |
+| Kategori: Information, Action, Invitation, Complaint, Other | `category` | Ya |
+| Keutamaan: Normal, Urgent, Immediate | `priority` | Ya |
+| Kerahsiaan: Normal, Confidential | `confidentiality` | Ya |
+| Lampiran PDF, maksimum 20 MB | jadual `attachments` | Ya |
+
+Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
+
+## 7. Jadual pangkalan data *(cadangan)*
+
+| Jadual | Kegunaan | Lajur utama |
+|---|---|---|
+| `departments` | Jabatan berdaftar | `code` (unik), `name`, `is_active` |
+| `users` | Akaun pengguna | `department_id`, `name`, `email` (unik), `password_hash`, `role`, `is_active`, `must_change_password` |
+| `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, medan bahagian 6, `status`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
+| `letter_recipients` | Penerima surat keluar | `letter_id`, `department_id` atau `external_name`, `status`, `incoming_letter_id`, `reject_reason`, `received_at` |
+| `letter_assignments` | Tugasan setiap pegawai | `letter_id`, `officer_id`, `assigned_by`, `instruction`, `due_date`, `status`, `completed_at` |
+| `assignment_updates` | Catatan dan perubahan status | `assignment_id`, `user_id`, `note`, `status` |
+| `attachments` | Maklumat fail | `letter_id`, `assignment_update_id`, `original_name`, `stored_name`, `size`, `sha256`, `uploaded_by` |
+| `notifications` | Notifikasi dalam sistem | `user_id`, `letter_id`, `type`, `read_at` |
+| `audit_logs` | Sejarah: daftar, lihat, agih, kemas kini, muat turun | `user_id`, `department_id`, `letter_id`, `action`, `details`, `ip_address` |
+| `number_sequences` | Nombor siri setiap jabatan, arah dan tahun | `department_id`, `direction`, `year`, `last_number` |
+
+- Setiap jabatan mempunyai rekod surat sendiri, jadi satu surat antara jabatan menjadi satu rekod keluar dan satu rekod masuk yang dipautkan melalui `letter_recipients`.
+- Nombor dijana dalam transaksi supaya dua pendaftaran serentak tidak mendapat nombor yang sama.
+- PDF disimpan dalam `writable/uploads/` dan hanya dihantar selepas semakan kebenaran.
+- Kod QR mengandungi pautan dengan `public_token` rawak. Pautan itu tetap memerlukan log masuk.
+
+## 8. Urutan pembinaan
+
+1. Jadual, log masuk, peranan, pengurusan jabatan dan pengguna.
+2. Pendaftaran surat masuk, lampiran PDF, nombor pendaftaran dan audit.
+3. Semakan, pengagihan dan tindakan pegawai.
+4. Surat keluar dan kelulusan.
+5. Penghantaran, penerimaan dan balasan antara jabatan.
+6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat.
+7. Carian penuh, dashboard mengikut peranan, laporan dan eksport.
+8. Kod QR, sandaran berkala dan e-mel.
+
+Peringatan dan sandaran memerlukan tugas berjadual (cron) di Live.
