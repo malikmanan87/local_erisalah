@@ -10,6 +10,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 |---|---|
 | Nama sistem | eRisalah |
 | Skop | Surat masuk dan surat keluar dibina sekali |
+| Pendaftaran surat masuk | Admin Jabatan sahaja; Super Admin tidak mendaftar surat |
 | Pemilihan pegawai | Ketua Jabatan sahaja |
 | Penerima tugasan | Boleh lebih daripada seorang; status dijejak bagi setiap pegawai |
 | Tahap kerahsiaan | Biasa dan Sulit |
