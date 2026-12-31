@@ -445,6 +445,7 @@ class LetterModel extends Model
                 'created_at'  => date('Y-m-d H:i:s'),
             ]);
             model(LetterHistoryModel::class)->record((int) $id, $user, $action);
+            service('notifications')->send('review_needed', (int) $id, [Role::DepartmentHead], $user);
 
             $this->db->transCommit();
         } catch (Throwable $e) {

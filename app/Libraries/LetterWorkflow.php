@@ -69,6 +69,11 @@ class LetterWorkflow extends LetterChanges
 
             $this->history($letter, $user, $returned ? 'resubmitted' : 'edited', null, $changes);
 
+            if ($returned) {
+                service('notifications')->settle('letter_returned', (int) $letter['id'], (int) $letter['department_id']);
+                service('notifications')->send('review_needed', (int) $letter['id'], [Role::DepartmentHead], $user);
+            }
+
             return $fields + ($returned
                 ? ['status' => 'new', 'edited_in_review' => 0, 'reviewed_by' => null, 'reviewed_at' => null]
                 : ['edited_in_review' => $letter['status'] === 'under_review' ? 1 : 0]);
@@ -82,6 +87,8 @@ class LetterWorkflow extends LetterChanges
     {
         $this->change($id, $version, LetterModel::EDITABLE_STATUSES, function (array $letter) use ($reason, $user): array {
             $this->history($letter, $user, 'cancelled', $reason);
+            service('notifications')->settle('review_needed', (int) $letter['id'], (int) $letter['department_id']);
+            service('notifications')->settle('letter_returned', (int) $letter['id'], (int) $letter['department_id']);
 
             return ['status' => 'cancelled', 'cancel_reason' => $reason];
         });
@@ -94,6 +101,8 @@ class LetterWorkflow extends LetterChanges
     {
         $this->change($id, $version, ['under_review'], function (array $letter) use ($note, $user): array {
             $this->history($letter, $user, 'returned', $note);
+            service('notifications')->settle('review_needed', (int) $letter['id'], (int) $letter['department_id']);
+            service('notifications')->send('letter_returned', (int) $letter['id'], [Role::DepartmentAdmin], $user);
 
             return ['status' => 'returned'];
         });
@@ -121,6 +130,8 @@ class LetterWorkflow extends LetterChanges
                 ['field' => 'officers', 'old' => null, 'new' => implode(', ', $officers)],
                 ['field' => 'due_date', 'old' => null, 'new' => $dueDate],
             ]);
+            service('notifications')->settle('review_needed', (int) $letter['id'], (int) $letter['department_id']);
+            service('notifications')->send('assigned', (int) $letter['id'], array_keys($officers), $user);
 
             return ['status' => 'distributed', 'edited_in_review' => 0];
         });
@@ -164,6 +175,7 @@ class LetterWorkflow extends LetterChanges
                 ['field' => 'people', 'old' => null, 'new' => implode(', ', $people)],
                 ['field' => 'due_date', 'old' => null, 'new' => $dueDate],
             ]);
+            service('notifications')->send('assigned', (int) $letter['id'], array_keys($people), $user);
 
             return ['status' => $this->statusOf((int) $letter['id'])];
         });
@@ -192,6 +204,7 @@ class LetterWorkflow extends LetterChanges
 
             $this->db->table('letter_assignments')->where('id', $assignmentId)->delete();
             $this->history($letter, $user, 'delegation_withdrawn', null, [['field' => 'people', 'old' => $assignment['officer_name'], 'new' => null]]);
+            service('notifications')->withdraw((int) $letter['id'], [$assignment['officer_id']]);
 
             return ['status' => $this->statusOf((int) $letter['id'])];
         });
@@ -211,6 +224,7 @@ class LetterWorkflow extends LetterChanges
                 throw new LetterConflict('App.letters.officerStarted');
             }
 
+            service('notifications')->withdraw((int) $letter['id'], array_column((clone $assignments)->select('officer_id')->where('letter_id', $letter['id'])->get()->getResultArray(), 'officer_id'));
             $assignments->where('letter_id', $letter['id'])->delete();
             $this->history($letter, $user, 'recalled');
 
@@ -276,7 +290,17 @@ class LetterWorkflow extends LetterChanges
                 ['field' => 'assignment_status', 'old' => $assignment['status'], 'new' => $status],
             ]);
 
-            return ['status' => $this->statusOf((int) $letter['id'])];
+            if ($status === 'completed' && $assignment['parent_id'] !== null) {
+                service('notifications')->send('part_completed', (int) $letter['id'], [$assignment['assigned_by']], $user);
+            }
+
+            $letterStatus = $this->statusOf((int) $letter['id']);
+
+            if ($letterStatus === 'completed') {
+                service('notifications')->send('letter_completed', (int) $letter['id'], [Role::DepartmentAdmin, Role::DepartmentHead], $user);
+            }
+
+            return ['status' => $letterStatus];
         });
     }
 
@@ -305,10 +329,12 @@ class LetterWorkflow extends LetterChanges
                 throw new LetterConflict('App.letters.officerUnavailable');
             }
 
-            $now = date('Y-m-d H:i:s');
+            $now    = date('Y-m-d H:i:s');
+            $people = [];
 
             do {
                 if ($assignment['status'] === 'completed') {
+                    $people[] = $assignment['officer_id'];
                     (clone $table)->where('id', $assignment['id'])->update(['status' => 'in_progress', 'completed_at' => null, 'updated_at' => $now]);
                     model(AssignmentUpdateModel::class)->insert([
                         'assignment_id' => $assignment['id'], 'user_id' => $user['id'], 'status' => 'in_progress', 'note' => $reason, 'created_at' => $now,
@@ -318,6 +344,7 @@ class LetterWorkflow extends LetterChanges
                 $assignment = $assignment['parent_id'] === null ? null : (clone $table)->where('id', $assignment['parent_id'])->get()->getRowArray();
             } while ($assignment !== null);
 
+            service('notifications')->send('part_reopened', (int) $letter['id'], $people, $user);
             $this->history($letter, $user, 'reopened', $reason, [
                 ['field' => 'officers', 'old' => null, 'new' => $officer['name']],
                 ['field' => 'assignment_status', 'old' => 'completed', 'new' => 'in_progress'],

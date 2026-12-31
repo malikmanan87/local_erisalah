@@ -8,6 +8,7 @@ use App\Libraries\LetterFiles;
 use App\Libraries\LetterNumbers;
 use App\Libraries\LetterWorkflow;
 use App\Libraries\LogoFile;
+use App\Libraries\Notifications;
 use App\Libraries\OutgoingWorkflow;
 use App\Libraries\SystemSettings;
 use CodeIgniter\Config\BaseService;
@@ -88,6 +89,15 @@ class Services extends BaseService
         }
 
         return new OutgoingWorkflow(db_connect());
+    }
+
+    public static function notifications(bool $getShared = true): Notifications
+    {
+        if ($getShared) {
+            return static::getSharedInstance('notifications');
+        }
+
+        return new Notifications(db_connect());
     }
 
     public static function deliveryWorkflow(bool $getShared = true): DeliveryWorkflow

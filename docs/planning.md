@@ -1,6 +1,6 @@
 # Pelan pembangunan eRisalah
 
-**Status semasa:** Fasa 5. Surat masuk, surat keluar dan penghantaran dan balasan antara jabatan, dan tetapan siap di localhost; seterusnya notifikasi dan peringatan.
+**Status semasa:** Fasa 5. Surat masuk, surat keluar dan penghantaran dan balasan antara jabatan, dan tetapan siap di localhost; notifikasi juga siap; seterusnya tukar penerima, carian penuh dan laporan.
 
 Peraturan pembangunan: [README.md](../README.md). Keperluan sistem: [requirements.md](requirements.md).
 
@@ -38,7 +38,7 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [x] Tulis migration untuk tugasan dan sejarah surat
 - [x] Tulis migration untuk catatan dan dokumen pegawai
 - [x] Tulis migration untuk penerima surat keluar
-- [ ] Tulis migration untuk notifikasi
+- [x] Tulis migration untuk notifikasi
 
 ## Fasa 4: Log masuk dan kawalan akses
 - [x] Log masuk dan log keluar
@@ -60,7 +60,8 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Tetapan sistem untuk Super Admin (RBM-034)
 - [x] Penugasan oleh pegawai kepada pegawai lain atau pemerhati, dan catatan pemerhati (RBM-035)
 - [x] Balasan yang dipautkan kepada surat asal (RBM-036)
-- [ ] Notifikasi dan peringatan
+- [x] Notifikasi dan peringatan dalam sistem (RBM-037)
+- [ ] Tukar penerima apabila akaun dinyahaktifkan semasa tugasan berjalan
 - [ ] Carian penuh, laporan dan eksport
 
 ## Fasa 6: Ujian dan pelancaran

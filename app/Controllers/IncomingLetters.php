@@ -12,6 +12,7 @@ use App\Models\LetterAssignmentModel;
 use App\Models\LetterHistoryModel;
 use App\Models\LetterModel;
 use App\Models\LetterRecipientModel;
+use App\Models\NotificationModel;
 use App\Models\UserModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -198,6 +199,7 @@ class IncomingLetters extends BaseController
         }
 
         model(AuditLogModel::class)->record('letter_viewed', $user, 'letter', (int) $letter['id']);
+        model(NotificationModel::class)->markRead($user, (int) $letter['id']);
 
         $isStaff     = $current->is(Role::DepartmentAdmin, Role::DepartmentHead);
         $assignments = model(LetterAssignmentModel::class)->forLetter((int) $letter['id']);

@@ -7,6 +7,7 @@ use App\Models\AttachmentModel;
 use App\Models\AuditLogModel;
 use App\Models\LetterModel;
 use App\Models\LetterRecipientModel;
+use App\Models\NotificationModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -39,6 +40,7 @@ class Deliveries extends BaseController
 
         $user = service('currentUser')->get();
         model(AuditLogModel::class)->record('letter_viewed', $user, 'letter', (int) $delivery['letter_id']);
+        model(NotificationModel::class)->markRead($user, (int) $delivery['letter_id']);
 
         return view('deliveries/show', [
             'title'      => lang('App.letters.deliveryDetails'),

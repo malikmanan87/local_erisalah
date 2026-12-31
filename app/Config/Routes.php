@@ -14,6 +14,10 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('password', 'Auth::password');
     $routes->post('password', 'Auth::updatePassword');
 
+    $routes->get('notifications', 'Notifications::index');
+    $routes->get('notifications/(:num)', 'Notifications::open/$1');
+    $routes->post('notifications/read', 'Notifications::readAll');
+
     $routes->get('incoming-letters', 'IncomingLetters::index');
     $routes->get('incoming-letters/(:num)', 'IncomingLetters::show/$1');
     $routes->get('incoming-letters/(:num)/attachments/(:num)', 'IncomingLetters::attachment/$1/$2');

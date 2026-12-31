@@ -62,6 +62,9 @@ abstract class FeatureTestCase extends CIUnitTestCase
      */
     protected function actingAs(array $user, array $session = []): static
     {
+        // Otherwise a view would still see what the page before it was given.
+        Services::resetSingle('renderer');
+
         return $this->withSession($session + [
             'user_id' => (int) $user['id'], 'session_key' => UserModel::sessionKey($user),
         ]);

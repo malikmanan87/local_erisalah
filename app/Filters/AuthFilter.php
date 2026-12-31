@@ -27,6 +27,12 @@ class AuthFilter implements FilterInterface
             return redirect()->to(site_url('password'));
         }
 
+        // Once a day is enough for reminders about due dates.
+        if (session('reminded_on') !== date('Y-m-d')) {
+            service('notifications')->remind($user);
+            session()->set('reminded_on', date('Y-m-d'));
+        }
+
         return null;
     }
 

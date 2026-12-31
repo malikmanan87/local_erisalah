@@ -203,6 +203,24 @@ Had maklumat:
 - Balasan tidak mengubah status tugasan; penerima tugasan menandakan bahagiannya sendiri.
 - Surat masuk daripada pihak luar juga boleh dibalas. Surat luar yang didaftarkan sebagai jawapan kepada surat keluar belum boleh dipautkan.
 
+### 5.2 Notifikasi
+
+Loceng memaparkan bilangan notifikasi yang belum dibaca. Bilangan dikemas kini apabila halaman dibuka.
+
+| Penerima | Diberitahu apabila |
+|---|---|
+| Ketua Jabatan | Surat masuk menunggu semakan; surat keluar menunggu kelulusan; tindakan surat jabatan lewat; semua tindakan selesai |
+| Admin Jabatan | Surat dipulangkan; surat daripada jabatan lain menunggu diterima; surat ditolak oleh jabatan penerima; semua tindakan selesai |
+| Pegawai dan pemerhati | Surat ditugaskan; bahagiannya dibuka semula; tugasan hampir tarikh akhir atau lewat |
+| Pegawai yang menugaskan | Penerima yang ditugaskannya selesai |
+| Penyedia surat keluar | Surat diluluskan, dipulangkan atau ditolak; balasan sampai |
+
+- Peringatan bermula 3 hari dan 1 hari sebelum tarikh akhir, dan selepas ia lewat. Ia disemak sekali sehari apabila pengguna membuka sistem, jadi tiada tugas berjadual diperlukan.
+- Hanya mereka yang boleh membuka surat itu diberitahu. Perkara surat Sulit tidak dipaparkan dalam notifikasi.
+- Orang yang membuat tindakan tidak diberitahu tentang tindakannya sendiri.
+- Membuka surat menandakan notifikasinya sudah dibaca. Jika tugas sudah diselesaikan oleh orang lain, notifikasinya turut ditanda dibaca.
+- Notifikasi dipadam apabila tugasan ditarik balik.
+
 ## 6. Medan surat masuk
 
 | Medan | Lajur | Wajib |
@@ -234,7 +252,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 | `letter_history` | Sejarah perubahan surat | `letter_id`, `user_id`, `action`, `note`, `changes` |
 | `assignment_updates` | Catatan dan perubahan status | `assignment_id`, `user_id`, `note`, `status` |
 | `attachments` | Maklumat fail | `letter_id`, `assignment_update_id`, `original_name`, `stored_name`, `size`, `sha256`, `uploaded_by`, `replaced_at` |
-| `notifications` | Notifikasi dalam sistem | `user_id`, `letter_id`, `type`, `read_at` |
+| `notifications` | Notifikasi dalam sistem | `user_id`, `department_id`, `letter_id`, `type`, `path`, `due_date`, `read_at` |
 | `audit_logs` | Sejarah: daftar, lihat, agih, kemas kini, muat turun | `user_id`, `department_id`, `action`, `subject_type`, `subject_id`, `details`, `ip_address` |
 | `number_sequences` | Nombor siri setiap jabatan, jenis dan tahun; tahun 0 untuk siri yang tidak bermula semula | `department_id`, `direction`, `year`, `last_number` |
 
@@ -250,8 +268,8 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 3. Semakan, pengagihan dan tindakan pegawai. **Siap di localhost.**
 4. Surat keluar dan kelulusan. **Siap di localhost.**
 5. Penghantaran, penerimaan dan balasan antara jabatan. **Siap di localhost.**
-6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat.
+6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat. **Siap di localhost.**
 7. Carian penuh, dashboard mengikut peranan, laporan dan eksport.
 8. Kod QR, sandaran berkala dan e-mel.
 
-Peringatan dan sandaran memerlukan tugas berjadual (cron) di Live.
+Sandaran dan e-mel peringatan memerlukan tugas berjadual (cron) di Live.

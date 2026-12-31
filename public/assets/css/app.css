@@ -58,6 +58,14 @@ a { color: var(--blue); }
 .icon-button { position: relative; display: grid; place-items: center; width: 42px; height: 42px; flex: none; border: 0; border-radius: 8px; background: var(--blue-soft); color: var(--blue); cursor: pointer; }
 .menu-toggle { background: #fff; border: 1px solid var(--border); }
 .dot { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; background: #e5344b; }
+.count { position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 0 5px; border: 2px solid #fff; border-radius: 11px; background: #c62338; color: #fff; font-size: 11px; font-weight: 600; line-height: 17px; text-align: center; }
+/* Small screens have no bell, so the account button shows that something is waiting. */
+.account .dot { display: none; }
+.notifications { margin: 20px 0 0; padding: 0; list-style: none; }
+.notifications li { padding: 14px 0 14px 16px; border-top: 1px solid var(--border); border-left: 3px solid transparent; overflow-wrap: anywhere; }
+.notifications .unread { border-left-color: var(--blue); }
+.notifications .unread a { font-weight: 600; }
+.notifications small { color: var(--text-muted); }
 .search { position: relative; width: 266px; }
 .search input { padding-right: 46px; min-height: 42px; }
 .search button { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 44px; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
@@ -299,6 +307,7 @@ label small { display: block; margin-top: 5px; color: var(--text-muted); font-si
     .header { gap: 10px; padding: 0 16px; --header: 68px; }
     .header h1 { padding-left: 4px; font-size: 18px; }
     .search, .bell, .account-text { display: none; }
+    .account .dot { display: block; }
     .content { padding: 18px 16px; }
     .panel { max-width: none; }
 }

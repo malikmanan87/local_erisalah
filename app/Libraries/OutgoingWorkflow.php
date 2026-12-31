@@ -2,6 +2,7 @@
 
 namespace App\Libraries;
 
+use App\Enums\Role;
 use App\Models\AttachmentModel;
 use App\Models\LetterModel;
 use App\Models\LetterRecipientModel;
@@ -126,6 +127,8 @@ class OutgoingWorkflow extends LetterChanges
             }
 
             $this->history($letter, $user, 'approved', null, $changes);
+            service('notifications')->settle('approval_needed', (int) $letter['id'], (int) $letter['department_id']);
+            service('notifications')->send('approved', (int) $letter['id'], [$letter['created_by']], $user);
 
             return $columns;
         });
@@ -160,6 +163,7 @@ class OutgoingWorkflow extends LetterChanges
             // Registered departments find the letter among those they have to receive.
             $this->db->table('letter_recipients')->where(['letter_id' => $letter['id'], 'department_id !=' => null])->update(['status' => 'pending']);
             $this->history($letter, $user, 'sent', null, $changes);
+            service('notifications')->announceDeliveries((int) $letter['id']);
 
             return ['status' => 'sent', 'sent_date' => $date, 'sent_method' => $method];
         });
@@ -192,6 +196,16 @@ class OutgoingWorkflow extends LetterChanges
     {
         $this->change($id, $version, $from, function (array $letter) use ($to, $action, $note, $user, $columns): array {
             $this->history($letter, $user, $action, $note);
+
+            if ($action === 'submitted') {
+                service('notifications')->send('approval_needed', (int) $letter['id'], [Role::DepartmentHead], $user);
+            } elseif ($letter['status'] === 'pending_approval') {
+                service('notifications')->settle('approval_needed', (int) $letter['id'], (int) $letter['department_id']);
+            }
+
+            if ($to === 'returned') {
+                service('notifications')->send('outgoing_returned', (int) $letter['id'], [$letter['created_by']], $user);
+            }
 
             return $columns + ['status' => $to];
         });

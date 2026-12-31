@@ -2,6 +2,7 @@
 
 namespace App\Libraries;
 
+use App\Enums\Role;
 use App\Exceptions\LetterConflict;
 use App\Models\AuditLogModel;
 use App\Models\LetterModel;
@@ -41,6 +42,12 @@ class DeliveryWorkflow extends LetterChanges
             ], $file, $user, $reuseId, 'received');
 
             $this->close((int) $delivery['id'], $user, ['status' => 'received', 'incoming_letter_id' => $letter['id']]);
+            service('notifications')->settle('delivery_waiting', (int) $delivery['letter_id'], (int) $user['department_id']);
+
+            if ($answered !== null) {
+                $author = $this->db->table('letters')->select('created_by')->where('id', $answered['id'])->get()->getRowArray()['created_by'];
+                service('notifications')->send('reply_received', $letter['id'], [$author], $user);
+            }
 
             return $letter;
         });
@@ -56,6 +63,9 @@ class DeliveryWorkflow extends LetterChanges
             $this->lock((int) $delivery['id']);
             $this->close((int) $delivery['id'], $user, ['status' => 'rejected', 'reject_reason' => $reason]);
             model(AuditLogModel::class)->record('delivery_rejected', $user, 'letter', (int) $delivery['letter_id']);
+            service('notifications')->settle('delivery_waiting', (int) $delivery['letter_id'], (int) $user['department_id']);
+            $author = $this->db->table('letters')->select('created_by')->where('id', $delivery['letter_id'])->get()->getRowArray()['created_by'];
+            service('notifications')->send('delivery_rejected', (int) $delivery['letter_id'], [$author, Role::DepartmentAdmin], $user);
         });
     }
 

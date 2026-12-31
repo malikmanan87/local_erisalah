@@ -11,6 +11,7 @@ use App\Models\DepartmentSettingModel;
 use App\Models\LetterHistoryModel;
 use App\Models\LetterModel;
 use App\Models\LetterRecipientModel;
+use App\Models\NotificationModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -212,6 +213,7 @@ class OutgoingLetters extends OutgoingLetterController
         $manage = $this->manages($letter);
 
         model(AuditLogModel::class)->record('letter_viewed', $user, 'letter', (int) $letter['id']);
+        model(NotificationModel::class)->markRead($user, (int) $letter['id']);
 
         $attachments = model(AttachmentModel::class)->where('letter_id', $letter['id'])->orderBy('id', 'DESC')->findAll();
         $canApprove  = $isHead && $letter['status'] === 'pending_approval';
