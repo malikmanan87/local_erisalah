@@ -14,8 +14,8 @@
         </section>
 
         <section class="stats" aria-label="This month at a glance">
-            <div class="card stat"><?= icon('incoming') ?><p>Incoming letters<strong><?= $monthly['incoming'][11] ?></strong></p></div>
-            <div class="card stat"><?= icon('outgoing') ?><p>Outgoing letters<strong><?= $monthly['outgoing'][11] ?></strong></p></div>
+            <div class="card stat"><?= icon('incoming') ?><p>Incoming<strong><?= $monthly['incoming'][11] ?></strong></p></div>
+            <div class="card stat"><?= icon('outgoing') ?><p>Outgoing<strong><?= $monthly['outgoing'][11] ?></strong></p></div>
             <div class="card stat"><?= icon('clock') ?><p>Open<strong><?= $status['new'] + $status['in_progress'] ?></strong></p></div>
             <div class="card stat"><?= icon('check') ?><p>Completed<strong><?= $status['completed'] ?></strong></p></div>
         </section>

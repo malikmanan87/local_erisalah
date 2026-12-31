@@ -1,6 +1,6 @@
 <?php
 // Plot area in viewBox coordinates.
-[$left, $right, $top, $bottom, $max] = [36, 640, 16, 250, 80];
+[$left, $right, $top, $bottom, $max] = [36, 615, 16, 250, 80];
 
 $x = static fn (int $i): float => round($left + $i * ($right - $left) / 11, 1);
 $y = static fn (int $n): float => round($bottom - $n * ($bottom - $top) / $max, 1);
