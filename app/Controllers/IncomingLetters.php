@@ -4,7 +4,6 @@ namespace App\Controllers;
 
 use App\Enums\Role;
 use App\Exceptions\LetterConflict;
-use App\Libraries\LetterFiles;
 use App\Models\AssignmentUpdateModel;
 use App\Models\AttachmentModel;
 use App\Models\AuditLogModel;
@@ -70,7 +69,7 @@ class IncomingLetters extends BaseController
         [$fields, $errors] = $this->validatedFields();
 
         if (($problem = $files->problem($file)) !== null) {
-            $errors['attachment'] = lang($problem);
+            $errors['attachment'] = $problem;
         }
 
         if ($errors !== []) {
@@ -129,7 +128,7 @@ class IncomingLetters extends BaseController
         }
 
         if ($file !== null && ($problem = $files->problem($file)) !== null) {
-            $errors['attachment'] = lang($problem);
+            $errors['attachment'] = $problem;
         }
 
         if ($errors !== []) {
@@ -286,7 +285,7 @@ class IncomingLetters extends BaseController
             'letter'   => $letter,
             'locked'   => $letter !== null && model(LetterRecipientModel::class)->sourceOf((int) $letter['id']) !== null ? 'readonly' : '',
             'reusable' => $letter === null ? model(LetterModel::class)->reusableNumbers(service('currentUser')->get(), 'incoming') : [],
-            'maxBytes' => LetterFiles::MAX_BYTES,
+            'maxMb'    => service('letterFiles')->maxMegabytes(),
         ]);
     }
 

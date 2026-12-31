@@ -12,10 +12,30 @@ use RuntimeException;
  */
 class LetterFiles
 {
-    public const MAX_BYTES = 20 * 1024 * 1024;
-
     public function __construct(private readonly string $folder = WRITEPATH . 'uploads/letters/')
     {
+    }
+
+    /**
+     * The largest PDF this server's PHP settings let through. Leaves room for the rest of the form.
+     */
+    public static function serverMegabytes(): int
+    {
+        $limits = [ini_parse_quantity((string) ini_get('upload_max_filesize')), ini_parse_quantity((string) ini_get('post_max_size')) - 1024 * 1024];
+        // Zero means that PHP sets no limit.
+        $limits = array_filter($limits, static fn (int $bytes): bool => $bytes > 0) ?: [100 * 1024 * 1024];
+
+        return max(1, min(100, intdiv(min($limits), 1024 * 1024)));
+    }
+
+    public function maxMegabytes(): int
+    {
+        return min((int) service('systemSettings')->get('max_file_mb'), self::serverMegabytes());
+    }
+
+    public function maxBytes(): int
+    {
+        return $this->maxMegabytes() * 1024 * 1024;
     }
 
     public function fromRequest(IncomingRequest $request): ?UploadedFile
@@ -24,25 +44,25 @@ class LetterFiles
     }
 
     /**
-     * @return string|null Language key of the problem, or null when the file is acceptable
+     * @return string|null The problem in the user's language, or null when the file is acceptable
      */
     public function problem(?UploadedFile $file): ?string
     {
         if ($file === null || $file->getError() === UPLOAD_ERR_NO_FILE) {
-            return 'App.letters.fileRequired';
+            return lang('App.letters.fileRequired');
         }
 
-        if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $file->getSize() > self::MAX_BYTES) {
-            return 'App.letters.fileTooLarge';
+        if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $file->getSize() > $this->maxBytes()) {
+            return lang('App.letters.fileTooLarge', [$this->maxMegabytes()]);
         }
 
         if (! $file->isValid()) {
-            return 'App.letters.fileFailed';
+            return lang('App.letters.fileFailed');
         }
 
         // getMimeType() reads the content; the type sent by the browser is not trusted.
         if (strtolower($file->getClientExtension()) !== 'pdf' || $file->getMimeType() !== 'application/pdf') {
-            return 'App.letters.fileNotPdf';
+            return lang('App.letters.fileNotPdf');
         }
 
         return null;

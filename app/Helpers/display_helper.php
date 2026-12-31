@@ -8,6 +8,18 @@ if (! function_exists('icon')) {
     }
 }
 
+if (! function_exists('brand_mark')) {
+    /**
+     * The organization's logo, or the eRisalah one when there is none.
+     */
+    function brand_mark(): string
+    {
+        $logo = service('systemSettings')->get('logo_file');
+
+        return $logo === '' ? icon('logo') : '<img class="brand-logo" src="' . site_url('logo/' . $logo) . '" alt="">';
+    }
+}
+
 if (! function_exists('month_name')) {
     function month_name(int $month): string
     {

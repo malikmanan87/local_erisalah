@@ -7,7 +7,9 @@ use App\Libraries\DeliveryWorkflow;
 use App\Libraries\LetterFiles;
 use App\Libraries\LetterNumbers;
 use App\Libraries\LetterWorkflow;
+use App\Libraries\LogoFile;
 use App\Libraries\OutgoingWorkflow;
+use App\Libraries\SystemSettings;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -32,6 +34,24 @@ class Services extends BaseService
         }
 
         return new CurrentUser();
+    }
+
+    public static function systemSettings(bool $getShared = true): SystemSettings
+    {
+        if ($getShared) {
+            return static::getSharedInstance('systemSettings');
+        }
+
+        return new SystemSettings(db_connect());
+    }
+
+    public static function logoFile(bool $getShared = true): LogoFile
+    {
+        if ($getShared) {
+            return static::getSharedInstance('logoFile');
+        }
+
+        return new LogoFile();
     }
 
     public static function letterFiles(bool $getShared = true): LetterFiles

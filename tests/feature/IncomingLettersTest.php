@@ -1,6 +1,5 @@
 <?php
 
-use App\Libraries\LetterFiles;
 use App\Models\LetterModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -82,13 +81,13 @@ final class IncomingLettersTest extends LetterTestCase
         $files = [
             'fileRequired' => null,
             'fileNotPdf'   => TestLetterFiles::upload('<?php echo 1;'),
-            'fileTooLarge' => TestLetterFiles::upload(self::PDF, size: LetterFiles::MAX_BYTES + 1),
+            'fileTooLarge' => TestLetterFiles::upload(self::PDF, size: 20 * 1024 * 1024 + 1),
             'fileFailed'   => TestLetterFiles::upload(self::PDF, error: UPLOAD_ERR_PARTIAL),
         ];
 
         foreach ($files as $problem => $file) {
             $this->register([], null, $file);
-            $this->assertSame(['attachment' => lang('App.letters.' . $problem)], session('errors'));
+            $this->assertSame(['attachment' => lang('App.letters.' . $problem, [20])], session('errors'));
         }
 
         $this->register([], null, TestLetterFiles::upload(self::PDF, 'letter.exe'));

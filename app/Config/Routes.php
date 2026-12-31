@@ -6,6 +6,7 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('login', 'Auth::login');
 $routes->post('login', 'Auth::attempt');
 $routes->post('language', 'Language::update');
+$routes->get('logo/(:segment)', 'Logo::show/$1');
 
 $routes->group('', ['filter' => 'auth'], static function (RouteCollection $routes): void {
     $routes->get('/', 'Dashboard::index');
@@ -71,6 +72,11 @@ $routes->group('outgoing-letters', ['filter' => ['auth', 'role:department_head']
     $routes->post('(:num)/approve', 'OutgoingReviews::approve/$1');
     $routes->post('(:num)/return', 'OutgoingReviews::sendBack/$1');
     $routes->post('(:num)/revoke', 'OutgoingReviews::revoke/$1');
+});
+
+$routes->group('admin/settings', ['filter' => ['auth', 'role:super_admin'], 'namespace' => 'App\Controllers\Admin'], static function (RouteCollection $routes): void {
+    $routes->get('/', 'SystemSettings::index');
+    $routes->post('/', 'SystemSettings::update');
 });
 
 foreach (['departments' => 'super_admin', 'users' => 'super_admin,department_admin'] as $path => $roles) {

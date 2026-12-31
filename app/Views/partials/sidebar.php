@@ -22,7 +22,7 @@ if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin)) {
 ?>
 <aside class="sidebar" id="sidebar">
     <a class="brand" href="<?= site_url('/') ?>">
-        <?= icon('logo') ?><span class="label">eRisalah</span>
+        <?= brand_mark() ?><span class="label">eRisalah</span>
     </a>
     <nav aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
         <a class="nav-item <?= $path === '' ? 'active' : '' ?>" href="<?= site_url('/') ?>" title="<?= esc(lang('App.nav.dashboard'), 'attr') ?>">
@@ -45,8 +45,9 @@ if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin)) {
                 </div>
             <?php endif ?>
         <?php endforeach ?>
-        <?php if (service('currentUser')->is(Role::DepartmentAdmin)): ?>
-            <a class="nav-item <?= $path === 'settings' ? 'active' : '' ?>" href="<?= site_url('settings') ?>" title="<?= esc(lang('App.nav.settings'), 'attr') ?>">
+        <?php if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin)): ?>
+            <?php $settingsPath = service('currentUser')->is(Role::SuperAdmin) ? 'admin/settings' : 'settings'; ?>
+            <a class="nav-item <?= $path === $settingsPath ? 'active' : '' ?>" href="<?= site_url($settingsPath) ?>" title="<?= esc(lang('App.nav.settings'), 'attr') ?>">
                 <span class="menu-icon"><?= icon('settings') ?></span><span class="label"><?= lang('App.nav.settings') ?></span>
             </a>
         <?php endif ?>

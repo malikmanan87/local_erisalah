@@ -1,6 +1,6 @@
 # Pelan pembangunan eRisalah
 
-**Status semasa:** Fasa 5. Surat masuk, surat keluar dan penghantaran antara jabatan dan tetapan jabatan siap di localhost; seterusnya tetapan sistem, balasan surat dan notifikasi.
+**Status semasa:** Fasa 5. Surat masuk, surat keluar dan penghantaran antara jabatan dan tetapan siap di localhost; seterusnya balasan surat dan notifikasi.
 
 Peraturan pembangunan: [README.md](../README.md). Keperluan sistem: [requirements.md](requirements.md).
 
@@ -57,7 +57,7 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Surat keluar, kelulusan dan had kemas kini (RBM-031)
 - [x] Penghantaran, penerimaan dan penolakan antara jabatan (RBM-032)
 - [x] Tetapan jabatan: format nombor, nombor seterusnya, tempoh tindakan, dan ubah nombor surat (RBM-033)
-- [ ] Tetapan sistem untuk Super Admin
+- [x] Tetapan sistem untuk Super Admin (RBM-034)
 - [ ] Balasan yang dipautkan kepada surat asal
 - [ ] Notifikasi dan peringatan
 - [ ] Carian penuh, laporan dan eksport

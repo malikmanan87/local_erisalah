@@ -118,6 +118,20 @@ Admin Jabatan mengurus tetapan jabatannya sendiri melalui menu Settings.
 - Nombor yang sudah digunakan ditolak, termasuk nombor surat yang dibatalkan. Nombor yang melangkau siri memerlukan pengesahan.
 - Nombor automatik menyambung daripada nombor tertinggi.
 
+### 3.5 Tetapan sistem
+
+Super Admin mengurus tetapan seluruh sistem melalui menu Settings.
+
+| Tetapan | Asal | Catatan |
+|---|---|---|
+| Nama organisasi | Kosong | Dipaparkan pada halaman log masuk dan di bawah setiap halaman |
+| Logo | Ikon eRisalah | PNG atau JPG, maksimum 1 MB; SVG tidak diterima atas sebab keselamatan |
+| Bahasa asal | English | Untuk pengguna yang belum memilih bahasa |
+| Saiz maksimum PDF | 20 MB | Tidak boleh melebihi had `upload_max_filesize` dan `post_max_size` pelayan |
+| Tetapan untuk jabatan baharu | Seperti bahagian 3.4 | Disalin semasa jabatan didaftarkan; jabatan sedia ada tidak berubah |
+
+Setiap perubahan direkod dalam `audit_logs`.
+
 ## 4. Aliran surat keluar
 
 1. Admin Jabatan atau Pegawai menyediakan draf, memuat naik PDF dan memilih penerima: jabatan berdaftar, pihak luar, atau kedua-duanya.
@@ -180,7 +194,7 @@ Had maklumat:
 | Kategori: Information, Action, Invitation, Complaint, Other | `category` | Ya |
 | Keutamaan: Normal, Urgent, Immediate | `priority` | Ya |
 | Kerahsiaan: Normal, Confidential | `confidentiality` | Ya |
-| Lampiran PDF, maksimum 20 MB | jadual `attachments` | Ya |
+| Lampiran PDF, maksimum 20 MB atau had dalam tetapan sistem | jadual `attachments` | Ya |
 
 Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 
@@ -190,6 +204,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 |---|---|---|
 | `departments` | Jabatan berdaftar | `code` (unik), `name`, `is_active` |
 | `users` | Akaun pengguna | `department_id`, `name`, `username` (unik), `email` (unik, pilihan), `password_hash`, `role`, `is_active`, `must_change_password`, `locale` |
+| `system_settings` | Tetapan sistem, satu baris | `organization_name`, `logo_file`, `default_locale`, `max_file_mb` dan tetapan untuk jabatan baharu |
 | `department_settings` | Tetapan setiap jabatan | `department_id`, `incoming_format`, `outgoing_format`, `reference_format`, `number_digits`, `restart_yearly`, `due_days` |
 | `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, `running_no`, `number_base`, `number_year`, medan bahagian 6, `sent_date`, `sent_method`, `status`, `version`, `cancel_reason`, `replaces_letter_id`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
 | `letter_recipients` | Penerima surat keluar | `letter_id`, `department_id` atau `external_name`, `status`, `incoming_letter_id`, `reject_reason`, `handled_by`, `handled_at` |

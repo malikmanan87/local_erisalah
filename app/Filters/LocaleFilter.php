@@ -15,7 +15,7 @@ class LocaleFilter implements FilterInterface
     public function before(RequestInterface $request, $arguments = null)
     {
         if ($request instanceof IncomingRequest) {
-            $request->setLocale(session('locale') ?? config('App')->defaultLocale);
+            $request->setLocale(session('locale') ?? service('systemSettings')->get('default_locale'));
             service('language')->setLocale($request->getLocale());
         }
 

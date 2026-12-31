@@ -66,7 +66,7 @@ class Departments extends BaseController
         $model = model(DepartmentModel::class);
         $data  = ['code' => mb_strtoupper($this->postText('code')), 'name' => $this->postText('name')];
         $saved = $department === null
-            ? $model->insert($data)
+            ? $model->register($data, service('systemSettings')->forNewDepartment())
             : $model->update($department['id'], $data + ['id' => $department['id']]);
 
         if ($saved === false) {

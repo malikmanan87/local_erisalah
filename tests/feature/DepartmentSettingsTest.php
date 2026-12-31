@@ -66,7 +66,7 @@ final class DepartmentSettingsTest extends LetterTestCase
             $user = $this->user($role, $role === 'super_admin' ? null : $this->department);
             $this->actingAs($user)->get('settings')->assertStatus(403);
             $this->actingAs($user)->submit('settings', $this->settings())->assertStatus(403);
-            $this->actingAs($user)->get('/')->assertDontSee('Settings');
+            $this->actingAs($user)->get('/')->assertDontSee('href="' . site_url('settings') . '"');
         }
 
         $this->seeNumRecords(0, 'department_settings', []);

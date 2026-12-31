@@ -46,7 +46,7 @@
             preview.textContent = numbers.elements[`${type}_format`].value.trim()
                 .replaceAll('{DEPT}', numbers.dataset.code)
                 .replaceAll('{YEAR}', numbers.dataset.year)
-                .replaceAll('{NO}', numbers.elements[`${type}_next`].value.padStart(digits, '0')) || '-';
+                .replaceAll('{NO}', (numbers.elements[`${type}_next`]?.value ?? '1').padStart(digits, '0')) || '-';
         });
         numbers.addEventListener('input', show);
         show();

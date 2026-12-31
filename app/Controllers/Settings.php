@@ -13,10 +13,7 @@ use CodeIgniter\HTTP\RedirectResponse;
  */
 class Settings extends BaseController
 {
-    /**
-     * Longest number that fits the letters table.
-     */
-    private const MAX_LENGTHS = ['incoming' => 40, 'outgoing' => 40, 'reference' => 100];
+    use ReadsNumberSettings;
 
     public function index(): string
     {
@@ -37,38 +34,13 @@ class Settings extends BaseController
 
     public function update(): RedirectResponse
     {
-        $settings = [];
-        $next     = [];
-        $errors   = [];
+        [$settings, $errors] = $this->numberSettings();
+
+        $next = [];
 
         foreach (LetterNumbers::TYPES as $type) {
-            $settings["{$type}_format"] = $this->postText("{$type}_format");
-        }
-
-        foreach (['number_digits' => [3, 6], 'restart_yearly' => [0, 1], 'due_days' => [1, 365]] as $name => [$min, $max]) {
-            $settings[$name] = $this->wholeNumber($name, $min, $max);
-
-            if ($settings[$name] === null) {
-                $errors[$name] = lang('App.settings.outOfRange', [lang("App.settings.{$name}"), $min, $max]);
-            }
-        }
-
-        foreach (LetterNumbers::TYPES as $type) {
-            $format = $settings["{$type}_format"];
-
-            // Without a format of its own the department types its reference numbers.
-            if ($type === 'reference' && $format === '') {
+            if ($settings["{$type}_format"] === '') {
                 continue;
-            }
-
-            $problem = NumberFormat::problem($format, self::MAX_LENGTHS[$type]);
-
-            if ($problem === null && $type !== 'reference' && $settings['restart_yearly'] === 1 && ! str_contains($format, '{YEAR}')) {
-                $problem = 'App.settings.formatYear';
-            }
-
-            if ($problem !== null) {
-                $errors["{$type}_format"] = lang("App.settings.{$type}_format") . ': ' . lang($problem);
             }
 
             $number = $this->wholeNumber("{$type}_next", 1, NumberFormat::MAX_NUMBER);
@@ -79,10 +51,6 @@ class Settings extends BaseController
                 // A number the user left alone may have been given out since the page was opened.
                 $next[$type] = $number;
             }
-        }
-
-        if (strcasecmp($settings['incoming_format'], $settings['outgoing_format']) === 0) {
-            $errors['outgoing_format'] ??= lang('App.settings.formatSame');
         }
 
         if ($errors === []) {
@@ -102,13 +70,6 @@ class Settings extends BaseController
         service('letterNumbers')->saveSettings($settings, $next, service('currentUser')->get());
 
         return $redirect->with('message', lang('App.settings.saved'));
-    }
-
-    private function wholeNumber(string $name, int $min, int $max): ?int
-    {
-        $text = $this->postText($name);
-
-        return ctype_digit($text) && strlen($text) <= 6 && (int) $text >= $min && (int) $text <= $max ? (int) $text : null;
     }
 
     private function departmentId(): int

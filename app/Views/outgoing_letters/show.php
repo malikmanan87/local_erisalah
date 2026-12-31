@@ -1,7 +1,7 @@
 <?php
-use App\Libraries\LetterFiles;
 use App\Models\LetterModel;
 
+$maxMb     = service('letterFiles')->maxMegabytes();
 $letterUrl = site_url('outgoing-letters/' . $letter['id']);
 $version   = '<input type="hidden" name="version" value="' . (int) $letter['version'] . '">';
 ?>
@@ -123,7 +123,7 @@ $version   = '<input type="hidden" name="version" value="' . (int) $letter['vers
                 </label>
                 <?php endif ?>
                 <label class="full"><?= lang('App.letters.signedCopy') ?>
-                    <input type="file" name="attachment" accept="application/pdf,.pdf" data-max-bytes="<?= LetterFiles::MAX_BYTES ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge'), 'attr') ?>">
+                    <input type="file" name="attachment" accept="application/pdf,.pdf" data-max-bytes="<?= $maxMb * 1024 * 1024 ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge', [$maxMb]), 'attr') ?>">
                     <small><?= lang('App.letters.signedCopyHint') ?></small>
                 </label>
             </div>

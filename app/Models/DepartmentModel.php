@@ -27,6 +27,26 @@ class DepartmentModel extends Model
     ];
 
     /**
+     * @param array<string, string>     $data
+     * @param array<string, int|string> $settings What the department starts with; it can change them later
+     *
+     * @return false|int The new id, or false when the data is not valid
+     */
+    public function register(array $data, array $settings): false|int
+    {
+        $this->db->transException(true)->transStart();
+        $id = $this->insert($data);
+
+        if ($id !== false) {
+            $this->db->table('department_settings')->insert($settings + ['department_id' => $id, 'updated_at' => date('Y-m-d H:i:s')]);
+        }
+
+        $this->db->transComplete();
+
+        return $id === false ? false : (int) $id;
+    }
+
+    /**
      * Every department with the number of active users, admins and heads.
      *
      * @return list<array<string, mixed>>

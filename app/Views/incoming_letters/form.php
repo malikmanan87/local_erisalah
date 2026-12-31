@@ -63,8 +63,8 @@ $confidentialities = ($letter['confidentiality'] ?? '') === 'confidential' ? ['c
         </label>
         <?php if ($locked === ''): ?>
         <label><?= lang($letter === null ? 'App.letters.attachment' : 'App.letters.newAttachment') ?><?= $letter === null ? ' *' : '' ?>
-            <input type="file" name="attachment" accept="application/pdf,.pdf" <?= $letter === null ? 'required' : '' ?> data-max-bytes="<?= $maxBytes ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge'), 'attr') ?>">
-            <small><?= lang($letter !== null ? 'App.letters.newFileHint' : (session('errors') ? 'App.letters.fileAgain' : 'App.letters.fileHint')) ?></small>
+            <input type="file" name="attachment" accept="application/pdf,.pdf" <?= $letter === null ? 'required' : '' ?> data-max-bytes="<?= $maxMb * 1024 * 1024 ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge', [$maxMb]), 'attr') ?>">
+            <small><?= lang($letter !== null ? 'App.letters.newFileHint' : (session('errors') ? 'App.letters.fileAgain' : 'App.letters.fileHint'), [$maxMb]) ?></small>
         </label>
         <?php endif ?>
     </div>

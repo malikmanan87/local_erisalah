@@ -4,7 +4,6 @@ namespace App\Controllers;
 
 use App\Enums\Role;
 use App\Exceptions\LetterConflict;
-use App\Libraries\LetterFiles;
 use App\Models\AttachmentModel;
 use App\Models\AuditLogModel;
 use App\Models\DepartmentModel;
@@ -67,7 +66,7 @@ class OutgoingLetters extends OutgoingLetterController
         $file  = $files->fromRequest($this->request);
 
         if (($problem = $files->problem($file)) !== null) {
-            $errors['attachment'] = lang($problem);
+            $errors['attachment'] = $problem;
         }
 
         if ($errors !== []) {
@@ -286,7 +285,7 @@ class OutgoingLetters extends OutgoingLetterController
             'departments' => $this->departments(),
             'suggested'   => $letter === null && $this->suggestsReference()
                 ? service('letterNumbers')->peek((int) service('currentUser')->get()['department_id'], 'reference')['text'] : '',
-            'maxBytes'    => LetterFiles::MAX_BYTES,
+            'maxMb'       => service('letterFiles')->maxMegabytes(),
         ]);
     }
 
@@ -360,7 +359,7 @@ class OutgoingLetters extends OutgoingLetterController
 
         $problem = $files->problem($file);
 
-        return [$file, $problem === null ? [] : ['attachment' => lang($problem)]];
+        return [$file, $problem === null ? [] : ['attachment' => $problem]];
     }
 
     /**

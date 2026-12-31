@@ -37,7 +37,7 @@ class LetterProgress extends BaseController
         }
 
         if ($file !== null && ($problem = $files->problem($file)) !== null) {
-            $errors['attachment'] = lang($problem);
+            $errors['attachment'] = $problem;
         }
 
         $redirect = redirect()->to(site_url('incoming-letters/' . $letter['id']));

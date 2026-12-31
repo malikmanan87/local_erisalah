@@ -27,6 +27,7 @@ abstract class FeatureTestCase extends CIUnitTestCase
         parent::setUp();
         // The shared throttler would otherwise carry its count into the next test.
         Services::resetSingle('throttler');
+        Services::resetSingle('systemSettings');
     }
 
     protected function department(string $code, bool $active = true): int
