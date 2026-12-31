@@ -13,7 +13,8 @@ Sistem web yang dibina dengan CodeIgniter 4 dan MySQL. Dokumen ini ialah peratur
 | Bahasa (localhost) | PHP 8.4 (`C:\erisalah-server\php`), sama seperti Live |
 | Bahasa (Live) | PHP 8.4.25, Ubuntu. Kod mesti serasi dengan PHP 8.4 |
 | Framework | CodeIgniter 4, versi 4.7 ke atas |
-| Pangkalan data | MariaDB 12.3 LTS, port 3307, pemacu `MySQLi` |
+| Pangkalan data (localhost) | MariaDB 12.3 LTS, port 3307, pemacu `MySQLi` |
+| Pangkalan data (Live) | MySQL 8.0.46, Ubuntu 22.04. SQL mesti serasi dengan MySQL 8.0 |
 | Pelayan tempatan | `php spark serve`, port 8085 |
 | Pengurus pakej | Composer |
 | Antara muka | Ditentukan selepas contoh template diterima |
@@ -70,6 +71,8 @@ Nama modul, jadual dan teks paparan menggunakan Bahasa Melayu. Istilah framework
 - Migration yang telah dijalankan di pelayan lain tidak boleh diubah. Cipta migration baharu.
 - Setiap jadual utama mempunyai `id`, `created_at` dan `updated_at`. Tambah `deleted_at` jika rekod perlu boleh dipulihkan.
 - Gunakan enjin InnoDB dan kunci asing bagi jadual yang berkait.
+- Jangan gunakan ciri khusus MariaDB, contohnya `INSERT ... RETURNING`, `CREATE SEQUENCE`, jenis lajur `UUID` atau collation `uca1400`. Live menggunakan MySQL 8.0.
+- Pindahkan struktur ke Live melalui migration, bukan fail dump daripada MariaDB.
 - Gunakan Query Builder atau query binding. Jangan cantum input pengguna ke dalam SQL.
 
 ### 2.4 Routes
@@ -172,7 +175,8 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 ### Fasa 1: Pemasangan
 - [x] Pasang PHP 8.4, MariaDB 12.3 LTS dan Composer secara berasingan daripada XAMPP
 - [x] Semak versi PHP di Live (8.4.25)
-- [ ] Semak sambungan PHP, pangkalan data dan pelayan web di Live
+- [x] Semak versi pangkalan data di Live (MySQL 8.0.46)
+- [ ] Semak sambungan PHP dan pelayan web di Live
 - [x] Pasang CodeIgniter 4.7.7 dalam folder `erisalah`
 - [x] Cipta pangkalan data `erisalah`
 - [x] Sediakan Git, `.gitignore` dan sambungan ke repo GitHub
@@ -281,3 +285,4 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 | **RBM-009** | 2026-12-31 | Tukar PHP localhost daripada 8.5 kepada 8.4 | `C:\erisalah-server\php` (luar Git), `README.md` | Ujian localhost menggunakan siri PHP yang sama dengan Live | **SELESAI (Localhost)** | `ede3528` |
 | **RBM-010** | 2026-12-31 | Guna format RBM-XXX untuk log perubahan | `README.md` | Setiap perubahan boleh dijejak melalui ID dan nombor commit | **SELESAI (Localhost)** | `ede3528` |
 | **RBM-011** | 2026-12-31 | Guna tiga peraturan IDAM: tag pemulihan, pemisahan Langkah 4 dan 5, `rclone copy` sekali sahaja | `README.md` | Revert lebih mudah; tiada deploy tanpa YA; risiko SSH disekat berkurang | **SELESAI (Localhost)** | `ede3528` |
+| **RBM-012** | 2026-12-31 | Rekod versi pangkalan data Live dan peraturan keserasian SQL | `README.md` | SQL yang ditulis di localhost mesti boleh berjalan pada MySQL 8.0 | **SELESAI (Localhost)** | Belum commit |
