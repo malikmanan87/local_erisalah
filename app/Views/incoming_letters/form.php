@@ -20,12 +20,12 @@ $confidentialities = ($letter['confidentiality'] ?? '') === 'confidential' ? ['c
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<form class="card form" method="post" action="<?= site_url($action) ?>" enctype="multipart/form-data" data-submit-once>
+<form class="card" method="post" action="<?= site_url($action) ?>" enctype="multipart/form-data" data-submit-once>
     <?= csrf_field() ?>
     <?php if ($letter !== null): ?><input type="hidden" name="version" value="<?= (int) $letter['version'] ?>"><?php endif ?>
     <h2><?= lang('App.letters.information') ?></h2>
     <p class="caption"><?= lang('App.common.required') ?> <?= $letter === null ? lang('App.letters.numberNote') : ($locked === '' ? '' : lang('App.letters.lockedBySender')) ?></p>
-    <div class="field-grid">
+    <div class="field-grid field-grid-wide">
         <?php if ($letter !== null): ?>
             <p class="full"><?= lang('App.letters.registrationNo') ?>: <strong><?= esc($letter['registration_no']) ?></strong></p>
         <?php elseif ($reusable !== []): ?>
@@ -40,10 +40,10 @@ $confidentialities = ($letter['confidentiality'] ?? '') === 'confidential' ? ['c
             </label>
         <?php endif ?>
         <label><?= lang('App.letters.referenceNo') ?> *<input type="text" name="reference_no" value="<?= $value('reference_no') ?>" maxlength="100" required <?= $locked ?>></label>
-        <label><?= lang('App.letters.incoming.party') ?> *<input type="text" name="sender_name" value="<?= $value('sender_name') ?>" maxlength="150" required <?= $locked ?>></label>
         <label><?= lang('App.letters.letterDate') ?> *<input type="date" name="letter_date" value="<?= $value('letter_date') ?>" <?= $locked === '' ? 'max="' . date('Y-m-d') . '"' : '' ?> required <?= $locked ?>></label>
         <label><?= lang('App.letters.incoming.partyDate') ?> *<input type="date" name="received_date" value="<?= $value('received_date', date('Y-m-d')) ?>" max="<?= date('Y-m-d') ?>" required></label>
-        <label class="full"><?= lang('App.letters.subject') ?> *<input type="text" name="subject" value="<?= $value('subject') ?>" maxlength="255" required <?= $locked ?>></label>
+        <label><?= lang('App.letters.incoming.party') ?> *<input type="text" name="sender_name" value="<?= $value('sender_name') ?>" maxlength="150" required <?= $locked ?>></label>
+        <label class="full wide-2"><?= lang('App.letters.subject') ?> *<input type="text" name="subject" value="<?= $value('subject') ?>" maxlength="255" required <?= $locked ?>></label>
         <label><?= lang('App.letters.category') ?> *
             <select name="category" required>
                 <option value=""><?= lang('App.letters.selectCategory') ?></option>
@@ -62,7 +62,7 @@ $confidentialities = ($letter['confidentiality'] ?? '') === 'confidential' ? ['c
             }) ?></small>
         </label>
         <?php if ($locked === ''): ?>
-        <label><?= lang($letter === null ? 'App.letters.attachment' : 'App.letters.newAttachment') ?><?= $letter === null ? ' *' : '' ?>
+        <label class="wide-full"><?= lang($letter === null ? 'App.letters.attachment' : 'App.letters.newAttachment') ?><?= $letter === null ? ' *' : '' ?>
             <input type="file" name="attachment" accept="application/pdf,.pdf" <?= $letter === null ? 'required' : '' ?> data-max-bytes="<?= $maxMb * 1024 * 1024 ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge', [$maxMb]), 'attr') ?>">
             <small><?= lang($letter !== null ? 'App.letters.newFileHint' : (session('errors') ? 'App.letters.fileAgain' : 'App.letters.fileHint'), [$maxMb]) ?></small>
         </label>

@@ -128,7 +128,7 @@ return [
         'viewTable'       => 'View as table',
         'month'           => 'Month',
         'letters'         => 'letters',
-        'panel'           => 'Calendar and actions',
+        'panel'           => 'Calendar',
         'needsAction'     => 'Needs action',
         'allIncoming'     => 'All incoming letters',
         'latest'          => 'Latest incoming letters',

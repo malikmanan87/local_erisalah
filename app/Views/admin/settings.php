@@ -2,12 +2,12 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<form class="card form" method="post" action="<?= site_url('admin/settings') ?>" enctype="multipart/form-data" data-number-settings data-code="ABC" data-year="<?= date('Y') ?>" data-submit-once>
+<form class="card" method="post" action="<?= site_url('admin/settings') ?>" enctype="multipart/form-data" data-number-settings data-code="ABC" data-year="<?= date('Y') ?>" data-submit-once>
     <?= csrf_field() ?>
     <h2><?= lang('App.system.organization') ?></h2>
     <div class="field-grid">
-        <label class="full"><?= lang('App.system.name') ?><input type="text" name="organization_name" value="<?= $value('organization_name') ?>" maxlength="150"><small><?= lang('App.system.nameHint') ?></small></label>
-        <div class="full logo-field">
+        <label><?= lang('App.system.name') ?><input type="text" name="organization_name" value="<?= $value('organization_name') ?>" maxlength="150"><small><?= lang('App.system.nameHint') ?></small></label>
+        <div class="logo-field">
             <?php if ($settings['logo_file'] !== ''): ?>
                 <img class="logo-preview" src="<?= site_url('logo/' . $settings['logo_file']) ?>" alt="<?= esc(lang('App.system.currentLogo'), 'attr') ?>">
             <?php endif ?>

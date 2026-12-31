@@ -26,6 +26,7 @@ $version   = '<input type="hidden" name="version" value="' . (int) $letter['vers
         <?php endforeach ?>
     </section>
 <?php endif ?>
+<div class="split split-65 split-history">
 <section class="card">
     <div class="card-header">
         <h2><?= esc($letter['subject']) ?></h2>
@@ -132,6 +133,7 @@ $version   = '<input type="hidden" name="version" value="' . (int) $letter['vers
         </form>
     </section>
 <?php endif ?>
-<?= $this->include('letters/thread') ?>
 <?= $this->include('letters/history') ?>
+</div>
+<?= $this->include('letters/thread') ?>
 <?= $this->endSection() ?>

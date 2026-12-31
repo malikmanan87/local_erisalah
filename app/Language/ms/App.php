@@ -127,7 +127,7 @@ return [
         'viewTable'       => 'Lihat sebagai jadual',
         'month'           => 'Bulan',
         'letters'         => 'surat',
-        'panel'           => 'Kalendar dan tindakan',
+        'panel'           => 'Kalendar',
         'needsAction'     => 'Perlu tindakan',
         'allIncoming'     => 'Semua surat masuk',
         'latest'          => 'Surat masuk terkini',

@@ -11,8 +11,8 @@
     <?php else: ?>
         <form method="post" action="<?= site_url('acting-heads') ?>" data-submit-once>
             <?= csrf_field() ?><?= $scope ?>
-            <div class="field-grid">
-                <label class="full"><?= lang('App.roles.officer') ?> *
+            <div class="field-grid field-grid-wide">
+                <label><?= lang('App.roles.officer') ?> *
                     <select name="officer" required>
                         <option value=""><?= lang('App.acting.selectOfficer') ?></option>
                         <?php foreach ($officers as $officer): ?>

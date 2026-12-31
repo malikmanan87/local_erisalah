@@ -5,10 +5,10 @@ $departmentId = (int) old('department_id', $user['department_id'] ?? 0, false);
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<form class="card form form-narrow" method="post" action="<?= site_url('admin/users' . ($user === null ? '' : '/' . $user['id'])) ?>">
+<form class="card" method="post" action="<?= site_url('admin/users' . ($user === null ? '' : '/' . $user['id'])) ?>">
     <?= csrf_field() ?>
     <p class="caption"><?= lang('App.common.required') ?></p>
-    <div class="field-stack">
+    <div class="field-grid field-grid-wide">
         <label><?= lang('App.users.name') ?> *<input type="text" name="name" value="<?= esc(old('name', $user['name'] ?? '', false), 'attr') ?>" maxlength="150" required></label>
         <label><?= lang('App.users.username') ?> *<input type="text" name="username" value="<?= esc(old('username', $user['username'] ?? '', false), 'attr') ?>" minlength="3" maxlength="50" autocapitalize="none" spellcheck="false" required><small><?= lang('App.users.usernameHint') ?></small></label>
         <label><?= lang('App.users.email') ?><input type="email" name="email" value="<?= esc(old('email', $user['email'] ?? '', false), 'attr') ?>" maxlength="190"><small><?= lang('App.users.emailHint') ?></small></label>

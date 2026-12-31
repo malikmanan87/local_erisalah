@@ -3,6 +3,7 @@
 
 <?= $this->section('content') ?>
 <p><a class="back-link" href="<?= site_url('incoming-letters/deliveries') ?>"><?= icon('chevron-left') ?> <?= lang('App.common.back') ?></a></p>
+<div class="split split-65">
 <section class="card">
     <div class="card-header">
         <h2><?= esc($delivery['subject']) ?></h2>
@@ -19,9 +20,15 @@
         <div><dt><?= lang('App.letters.outgoing.partyDate') ?></dt><dd><?= esc(format_date($delivery['sent_date'])) ?></dd></div>
         <div><dt><?= lang('App.letters.category') ?></dt><dd><?= lang('App.categories.' . $delivery['category']) ?></dd></div>
         <div><dt><?= lang('App.letters.confidentiality') ?></dt><dd><?= lang('App.confidentialities.' . $delivery['confidentiality']) ?></dd></div>
-        <div><dt><?= lang('App.letters.attachment') ?></dt><dd><a href="<?= $deliveryUrl ?>/attachment" target="_blank" rel="noopener" data-pdf><?= esc($attachment['original_name']) ?></a></dd></div>
     </dl>
 </section>
+<section class="card attachments">
+    <h2><?= lang('App.letters.attachment') ?></h2>
+    <ul>
+        <li><a href="<?= $deliveryUrl ?>/attachment" target="_blank" rel="noopener" data-pdf><?= esc($attachment['original_name']) ?></a></li>
+    </ul>
+</section>
+</div>
 <section class="card follow-up">
     <h2><?= lang('App.letters.receive') ?></h2>
     <p class="caption"><?= lang('App.letters.receiveHint') ?></p>

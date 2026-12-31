@@ -32,7 +32,7 @@ $text   = static function (string $field, ?string $value) use ($groups): string 
 };
 ?>
 <?php if ($history !== []): ?>
-    <section class="card follow-up">
+    <section class="card follow-up history-card">
         <h2><?= lang('App.letters.history') ?></h2>
         <ol class="history">
             <?php foreach ($history as $entry): ?>

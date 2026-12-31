@@ -69,6 +69,7 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Dokumen aliran proses mengikut peranan (RBM-043)
 - [x] Sandaran, semakan dan pemulihan pangkalan data dan fail (RBM-044)
 - [x] Label dengan kod QR untuk surat kertas (RBM-045)
+- [x] Susun atur dua lajur dan borang lebar penuh pada semua menu (RBM-047)
 - [ ] E-mel peringatan
 
 ## Fasa 6: Ujian dan pelancaran

@@ -1,10 +1,10 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<form class="card form form-narrow" method="post" action="<?= site_url('admin/departments' . ($department === null ? '' : '/' . $department['id'])) ?>">
+<form class="card" method="post" action="<?= site_url('admin/departments' . ($department === null ? '' : '/' . $department['id'])) ?>">
     <?= csrf_field() ?>
     <p class="caption"><?= lang('App.common.required') ?></p>
-    <div class="field-stack">
+    <div class="field-grid">
         <label><?= lang('App.departments.code') ?> *<input type="text" name="code" value="<?= esc(old('code', $department['code'] ?? '', false), 'attr') ?>" minlength="2" maxlength="10" required><small><?= lang('App.departments.codeHint') ?></small></label>
         <label><?= lang('App.departments.name') ?> *<input type="text" name="name" value="<?= esc(old('name', $department['name'] ?? '', false), 'attr') ?>" maxlength="150" required></label>
     </div>

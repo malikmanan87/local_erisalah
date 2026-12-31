@@ -5,7 +5,7 @@ $dates = $scope + ['from' => "{$year}-01-01", 'to' => "{$year}-12-31"];
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<form class="card filters" method="get" action="<?= site_url('reports') ?>">
+<form class="card filters report-filters" method="get" action="<?= site_url('reports') ?>">
     <?php if ($departments !== []): ?>
         <label><?= lang('App.letters.department') ?>
             <select name="department">
@@ -27,17 +27,18 @@ $dates = $scope + ['from' => "{$year}-01-01", 'to' => "{$year}-12-31"];
 </form>
 
 <div class="column">
-    <section class="stats" aria-label="<?= esc(lang('App.reports.summary'), 'attr') ?>">
-        <div class="card stat"><?= icon('incoming') ?><p><?= lang('App.reports.received', [$year]) ?><strong><?= array_sum($monthly['incoming']) ?></strong></p></div>
-        <div class="card stat"><?= icon('outgoing') ?><p><?= lang('App.reports.sent', [$year]) ?><strong><?= array_sum($monthly['outgoing']) ?></strong></p></div>
-        <div class="card stat"><?= icon('clock') ?><p><?= lang('App.reports.overdueNow') ?><strong><?= count($overdue) ?></strong></p></div>
-    </section>
-
+    <div class="split split-70">
     <section class="card">
         <h2><?= lang('App.dashboard.byMonth') ?></h2>
         <p class="caption"><?= lang('App.reports.byMonthCaption', [$year]) ?></p>
         <?= $this->include('partials/monthly_chart') ?>
     </section>
+    <section class="stats" aria-label="<?= esc(lang('App.reports.summary'), 'attr') ?>">
+        <div class="card stat"><?= icon('incoming') ?><p><?= lang('App.reports.received', [$year]) ?><strong><?= array_sum($monthly['incoming']) ?></strong></p></div>
+        <div class="card stat"><?= icon('outgoing') ?><p><?= lang('App.reports.sent', [$year]) ?><strong><?= array_sum($monthly['outgoing']) ?></strong></p></div>
+        <div class="card stat"><?= icon('clock') ?><p><?= lang('App.reports.overdueNow') ?><strong><?= count($overdue) ?></strong></p></div>
+    </section>
+    </div>
 
     <section class="card card-table">
         <div class="card-header">
@@ -77,7 +78,7 @@ $dates = $scope + ['from' => "{$year}-01-01", 'to' => "{$year}-12-31"];
                 <div class="card-header"><h2><?= lang("App.letters.{$direction}.plural") ?></h2></div>
                 <p class="caption"><?= lang("App.reports.{$direction}Caption", [$year]) ?></p>
                 <div class="table-wrap">
-                    <table class="table">
+                    <table class="table table-compact">
                         <thead><tr><th><?= lang('App.common.status') ?></th><th class="number"><?= lang('App.reports.total') ?></th></tr></thead>
                         <tbody>
                             <?php foreach ($totals as $status => $total): ?>

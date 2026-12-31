@@ -19,6 +19,7 @@
         <?php endforeach ?>
     </section>
 <?php endif ?>
+<div class="split split-65">
 <section class="card">
     <div class="card-header">
         <h2><?= esc($letter['subject']) ?></h2>
@@ -48,10 +49,24 @@
     <?= $this->include('incoming_letters/admin_actions') ?>
     <?php if ($canRenumber): ?><?= $this->include('letters/number_form') ?><?php endif ?>
 </section>
-<?= $this->include('incoming_letters/review') ?>
 <?= $this->include('letters/attachments') ?>
-<?= $this->include('incoming_letters/assignments') ?>
-<?php if ($canDelegate): ?><?= $this->include('incoming_letters/delegate') ?><?php endif ?>
+</div>
+<?= $this->include('incoming_letters/review') ?>
+<?php $hasForms = $canReport || $canRemark || $canDelegate; ?>
+<?php if ($assignments !== [] && ($hasForms || $history !== [])): ?>
+    <div class="split follow-up">
+        <div class="column">
+            <?= $this->include('incoming_letters/assignments') ?>
+            <?php // Officers and viewers do not see the history, so their forms take its place. ?>
+            <?php if ($hasForms && $history === []): ?></div><div class="column"><?php endif ?>
+            <?= $this->include('incoming_letters/progress') ?>
+            <?php if ($canDelegate): ?><?= $this->include('incoming_letters/delegate') ?><?php endif ?>
+        </div>
+        <?= $this->include('letters/history') ?>
+    </div>
+<?php else: ?>
+    <?= $this->include('incoming_letters/assignments') ?>
+    <?= $this->include('letters/history') ?>
+<?php endif ?>
 <?= $this->include('letters/thread') ?>
-<?= $this->include('letters/history') ?>
 <?= $this->endSection() ?>
