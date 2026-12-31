@@ -27,7 +27,7 @@ class Dashboard extends BaseController
             ],
             'status' => [
                 'new'         => $totals['new'],
-                'in_progress' => array_sum($totals) - $totals['new'] - $closed,
+                'in_progress' => array_sum($totals) - $totals['new'] - $closed - $totals['cancelled'],
                 'completed'   => $closed,
             ],
             'today' => $today,

@@ -41,6 +41,7 @@ if (! function_exists('status_badge')) {
         $color = [
             'new'            => 'blue',
             'under_review'   => 'orange',
+            'returned'       => 'red',
             'distributed'    => 'orange',
             'in_progress'    => 'orange',
             'awaiting_reply' => 'orange',

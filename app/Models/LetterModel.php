@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Exceptions\LetterConflict;
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 use RuntimeException;
 use Throwable;
@@ -13,9 +15,10 @@ class LetterModel extends Model
     public const PRIORITIES        = ['normal', 'urgent', 'immediate'];
     public const CONFIDENTIALITIES = ['normal', 'confidential'];
     public const INCOMING_STATUSES = [
-        'new', 'under_review', 'distributed', 'in_progress', 'awaiting_reply', 'completed', 'archived',
+        'new', 'under_review', 'returned', 'distributed', 'in_progress', 'awaiting_reply', 'completed', 'archived', 'cancelled',
     ];
-    public const CLOSED_STATUSES = ['completed', 'archived'];
+    public const EDITABLE_STATUSES = ['new', 'under_review', 'returned'];
+    public const CLOSED_STATUSES   = ['completed', 'archived', 'cancelled'];
 
     protected $table         = 'letters';
     protected $returnType    = 'array';
@@ -23,6 +26,7 @@ class LetterModel extends Model
     protected $allowedFields = [
         'department_id', 'direction', 'registration_no', 'reference_no', 'letter_date', 'received_date',
         'sender_name', 'subject', 'category', 'priority', 'confidentiality', 'status', 'created_by',
+        'replaces_letter_id',
     ];
     protected $validationRules = [
         'reference_no'    => ['label' => 'App.letters.referenceNo', 'rules' => 'required|max_length[100]'],
@@ -37,7 +41,8 @@ class LetterModel extends Model
 
     /**
      * Every read of incoming letters must start here. A user sees only their own department;
-     * confidential letters are limited to the person who registered them and the head.
+     * confidential letters are limited to the person who registered them, the head and
+     * the officers they are assigned to.
      * A super admin sees normal letters of every department, never confidential ones.
      *
      * @param array<string, mixed> $user
@@ -56,10 +61,50 @@ class LetterModel extends Model
             $this->groupStart()
                 ->where('letters.confidentiality', 'normal')
                 ->orWhere('letters.created_by', (int) $user['id'])
+                ->orWhereIn('letters.id', static fn (BaseBuilder $assignments) => $assignments
+                    ->select('letter_id')->from('letter_assignments')->where('officer_id', (int) $user['id']))
                 ->groupEnd();
         }
 
         return $this;
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>|null Null also when the user may not see it
+     */
+    public function findIncoming(int $id, array $user): ?array
+    {
+        return $this->withDepartment()->incomingFor($user)
+            ->select('users.name AS created_by_name')
+            ->join('users', 'users.id = letters.created_by')
+            ->find($id);
+    }
+
+    /**
+     * This year's cancelled numbers that no other letter has taken over. The subject is left
+     * out when the user may not see the cancelled letter.
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return list<array{id: int, registration_no: string, subject: string|null}>
+     */
+    public function reusableNumbers(array $user): array
+    {
+        $rows = $this->select('letters.id, letters.registration_no, letters.subject, letters.confidentiality, letters.created_by')
+            ->join('letters AS newer', 'newer.replaces_letter_id = letters.id', 'left')
+            ->where(['letters.department_id' => (int) $user['department_id'], 'letters.direction' => 'incoming', 'letters.status' => 'cancelled'])
+            ->where('newer.id', null)
+            ->like('letters.registration_no', '/IN/' . date('Y') . '/')
+            ->orderBy('letters.registration_no')
+            ->findAll();
+
+        return array_map(static fn (array $row): array => [
+            'id'              => (int) $row['id'],
+            'registration_no' => $row['registration_no'],
+            'subject'         => $row['confidentiality'] === 'normal' || (int) $row['created_by'] === (int) $user['id'] ? $row['subject'] : null,
+        ], $rows);
     }
 
     public function withDepartment(): static
@@ -111,7 +156,8 @@ class LetterModel extends Model
         $rows = $this->incomingFor($user)
             ->select('MONTH(letters.received_date) AS month, COUNT(*) AS total', false)
             ->where('letters.received_date >=', "{$year}-01-01")
-            ->where('letters.received_date <=', "{$year}-12-31");
+            ->where('letters.received_date <=', "{$year}-12-31")
+            ->where('letters.status !=', 'cancelled');
 
         return $this->countBy($rows, 'month', range(1, $months));
     }
@@ -137,21 +183,25 @@ class LetterModel extends Model
      *
      * @param array<string, string>     $fields
      * @param array<string, int|string> $file   From LetterFiles::store()
-     * @param array<string, mixed>      $user   Must belong to a department
+     * @param array<string, mixed>      $user    Must belong to a department
+     * @param int|null                  $reuseId Cancelled letter whose number is used again
      *
      * @return array{id: int, registration_no: string}
      */
-    public function registerIncoming(array $fields, array $file, array $user): array
+    public function registerIncoming(array $fields, array $file, array $user, ?int $reuseId = null): array
     {
         $this->db->transException(true)->transBegin();
 
         try {
-            $registrationNo = $this->nextRegistrationNo($user, 'incoming', 'IN');
+            $registrationNo = $reuseId === null
+                ? $this->nextRegistrationNo($user, 'incoming', 'IN')
+                : $this->takeCancelledNo($reuseId, $user);
             $id             = $this->insert($fields + [
                 'department_id'   => (int) $user['department_id'],
                 'direction'       => 'incoming',
                 'registration_no' => $registrationNo,
                 'status'          => 'new',
+                'replaces_letter_id' => $reuseId,
                 'created_by'      => (int) $user['id'],
             ]);
 
@@ -164,7 +214,7 @@ class LetterModel extends Model
                 'uploaded_by' => (int) $user['id'],
                 'created_at'  => date('Y-m-d H:i:s'),
             ]);
-            model(AuditLogModel::class)->record('letter_registered', $user, 'letter', (int) $id, ['registration_no' => $registrationNo]);
+            model(LetterHistoryModel::class)->record((int) $id, $user, 'registered');
 
             $this->db->transCommit();
         } catch (Throwable $e) {
@@ -174,6 +224,24 @@ class LetterModel extends Model
         }
 
         return ['id' => (int) $id, 'registration_no' => $registrationNo];
+    }
+
+    /**
+     * Locks the cancelled letter first, so two admins cannot take the same number.
+     *
+     * @param array<string, mixed> $user
+     */
+    private function takeCancelledNo(int $cancelledId, array $user): string
+    {
+        $this->db->query('SELECT id FROM letters WHERE id = ? FOR UPDATE', [$cancelledId]);
+
+        foreach ($this->reusableNumbers($user) as $number) {
+            if ($number['id'] === $cancelledId) {
+                return $number['registration_no'];
+            }
+        }
+
+        throw new LetterConflict('App.letters.numberTaken');
     }
 
     /**

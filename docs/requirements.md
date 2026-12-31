@@ -22,6 +22,8 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 | Surat keluar | Perlu kelulusan Ketua Jabatan sebelum dihantar |
 | Unit | Tiada unit di bawah jabatan |
 | Surat Sulit | Super Admin tidak boleh membukanya |
+| Kemas kini surat | Dibenarkan sehingga Ketua Jabatan membuat keputusan (bahagian 3.1) |
+| Guna semula nombor | Nombor surat yang dibatalkan boleh dipilih semula, tidak automatik (bahagian 3.2) |
 | Format nombor | Sementara: `JTM/IN/2026/0001` dan `JTM/OUT/2026/0001` |
 | ID log masuk | ID pengguna, bukan e-mel; e-mel adalah pilihan |
 | Bahasa | Dwibahasa: English dan Bahasa Melayu |
@@ -55,14 +57,44 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 |---|---|---|
 | New | `new` | Didaftarkan, belum dibuka oleh Ketua Jabatan |
 | Under review | `under_review` | Sedang disemak oleh Ketua Jabatan |
-| Returned | `returned` | Dipulangkan kepada Admin *(cadangan)* |
+| Returned | `returned` | Dipulangkan kepada Admin untuk dibetulkan |
 | Distributed | `distributed` | Telah diserahkan kepada pegawai |
 | In progress | `in_progress` | Pegawai sedang mengambil tindakan |
 | Awaiting reply | `awaiting_reply` | Menunggu jawapan pihak luar |
 | Completed | `completed` | Semua tindakan selesai |
 | Archived | `archived` | Disimpan sebagai arkib |
+| Cancelled | `cancelled` | Tersilap daftar; rekod dan sebab disimpan |
 
 "Overdue" dikira daripada tarikh akhir dan tidak disimpan sebagai status.
+
+### 3.1 Had kemas kini
+
+| Status | Boleh kemas kini | Oleh siapa |
+|---|---|---|
+| New, Under review | Ya. Ketua melihat tanda jika surat berubah semasa semakan | Admin Jabatan |
+| Returned | Ya. Simpan akan menghantar semula kepada Ketua | Admin Jabatan |
+| Distributed | Tidak. Ketua boleh tarik balik jika belum ada pegawai bertindak | - |
+| In progress dan seterusnya, Cancelled | Tidak | - |
+
+- Nombor pendaftaran, jabatan pemilik dan nama pendaftar tidak boleh diubah.
+- PDF boleh diganti; PDF lama disimpan dan hanya dilihat oleh Admin dan Ketua Jabatan.
+- Admin boleh menukar Biasa kepada Sulit. Hanya Ketua Jabatan boleh menukar Sulit kepada Biasa.
+- Setiap perubahan direkod dengan nama, masa, nilai lama dan nilai baharu.
+- Borang yang dibuka sebelum surat berubah akan ditolak, dan pengguna diminta menyemak semula.
+
+### 3.2 Batal dan guna semula nombor
+
+- Surat tidak dipadam. Admin membatalkannya bersama sebab, semasa ia masih boleh dikemas kini.
+- Nombornya boleh dipilih semula semasa mendaftar surat lain dalam jabatan, jenis dan tahun yang sama.
+- Hanya satu surat aktif boleh memegang sesuatu nombor. Pangkalan data menguatkuasakannya.
+- Surat baharu dipautkan kepada surat yang dibatalkan.
+
+### 3.3 Had kemas kini surat keluar (belum dibina)
+
+- Draft dan Returned boleh dikemas kini oleh penyedia draf atau Admin Jabatan.
+- Pending approval: penyedia boleh menarik balik kepada Draft.
+- Approved tetapi belum dihantar: Ketua Jabatan boleh membatalkan kelulusan, dan nombornya boleh digunakan semula.
+- Sent: tidak boleh diubah. Pembetulan dibuat melalui surat baharu yang dipautkan.
 
 ## 4. Aliran surat keluar *(cadangan)*
 
@@ -112,11 +144,12 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 |---|---|---|
 | `departments` | Jabatan berdaftar | `code` (unik), `name`, `is_active` |
 | `users` | Akaun pengguna | `department_id`, `name`, `username` (unik), `email` (unik, pilihan), `password_hash`, `role`, `is_active`, `must_change_password`, `locale` |
-| `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, medan bahagian 6, `status`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
+| `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, medan bahagian 6, `status`, `version`, `cancel_reason`, `replaces_letter_id`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
 | `letter_recipients` | Penerima surat keluar | `letter_id`, `department_id` atau `external_name`, `status`, `incoming_letter_id`, `reject_reason`, `received_at` |
 | `letter_assignments` | Tugasan setiap pegawai | `letter_id`, `officer_id`, `assigned_by`, `instruction`, `due_date`, `status`, `completed_at` |
+| `letter_history` | Sejarah perubahan surat | `letter_id`, `user_id`, `action`, `note`, `changes` |
 | `assignment_updates` | Catatan dan perubahan status | `assignment_id`, `user_id`, `note`, `status` |
-| `attachments` | Maklumat fail | `letter_id`, `assignment_update_id`, `original_name`, `stored_name`, `size`, `sha256`, `uploaded_by` |
+| `attachments` | Maklumat fail | `letter_id`, `assignment_update_id`, `original_name`, `stored_name`, `size`, `sha256`, `uploaded_by`, `replaced_at` |
 | `notifications` | Notifikasi dalam sistem | `user_id`, `letter_id`, `type`, `read_at` |
 | `audit_logs` | Sejarah: daftar, lihat, agih, kemas kini, muat turun | `user_id`, `department_id`, `action`, `subject_type`, `subject_id`, `details`, `ip_address` |
 | `number_sequences` | Nombor siri setiap jabatan, arah dan tahun | `department_id`, `direction`, `year`, `last_number` |
@@ -130,7 +163,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 
 1. Jadual, log masuk, peranan, pengurusan jabatan dan pengguna. **Siap di localhost.**
 2. Pendaftaran surat masuk, lampiran PDF, nombor pendaftaran dan audit. **Siap di localhost.**
-3. Semakan, pengagihan dan tindakan pegawai.
+3. Semakan, pengagihan dan tindakan pegawai. **Semakan dan pengagihan siap di localhost.**
 4. Surat keluar dan kelulusan.
 5. Penghantaran, penerimaan dan balasan antara jabatan.
 6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat.

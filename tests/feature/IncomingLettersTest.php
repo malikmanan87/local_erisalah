@@ -2,6 +2,7 @@
 
 use App\Libraries\LetterFiles;
 use App\Models\LetterModel;
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\TestResponse;
 use Config\Services;
@@ -39,6 +40,7 @@ final class IncomingLettersTest extends FeatureTestCase
         foreach ($this->storedFiles() as $file) {
             unlink($file);
         }
+        @unlink($this->folder . date('Y') . '/index.html');
         @rmdir($this->folder . date('Y'));
         @rmdir($this->folder);
         parent::tearDown();
@@ -224,6 +226,275 @@ final class IncomingLettersTest extends FeatureTestCase
         $this->assertSame(2, $model->statusTotals($this->admin, $today, $today)['new']);
         $this->assertSame(2, $model->monthlyIncoming($this->admin, (int) date('Y'), (int) date('n'))[date('n') - 1]);
         $this->assertSame(['Rush one', 'Later one'], array_column($model->needingAction($this->admin, 3), 'subject'));
+    }
+
+    public function testAdminEditsUntilTheHeadDecides(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup();
+        $this->update($id, ['subject' => 'Corrected']);
+        $this->seeInDatabase('letters', ['id' => $id, 'subject' => 'Corrected', 'status' => 'new', 'edited_in_review' => 0]);
+
+        $this->actingAs($head)->get("incoming-letters/{$id}")->assertStatus(200);
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'under_review', 'reviewed_by' => $head['id']]);
+        $this->update($id, ['subject' => 'Corrected again']);
+        $this->seeInDatabase('letters', ['id' => $id, 'subject' => 'Corrected again', 'status' => 'under_review', 'edited_in_review' => 1]);
+        $this->actingAs($head)->get("incoming-letters/{$id}")->assertSee('Edited during review');
+
+        $this->distribute($id, $head, [$officer['id']]);
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'distributed']);
+        $this->update($id, ['subject' => 'Too late']);
+        $this->assertSame(['locked' => lang('App.letters.locked')], session('errors'));
+        $this->cancel($id);
+        $this->actingAs($this->admin)->get("incoming-letters/{$id}/edit")->assertRedirectTo(site_url("incoming-letters/{$id}"));
+        $this->seeInDatabase('letters', ['id' => $id, 'subject' => 'Corrected again', 'status' => 'distributed']);
+    }
+
+    public function testStaleFormsAreRefused(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup();
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $seen = $this->version($id);
+        $this->update($id, ['subject' => 'Changed meanwhile']);
+
+        $this->distribute($id, $head, [$officer['id']], ['version' => $seen]);
+        $this->assertSame(['conflict' => lang('App.letters.changedMeanwhile')], session('errors'));
+        $this->update($id, ['subject' => 'Old form', 'version' => $seen]);
+        $this->assertSame(['conflict' => lang('App.letters.changedMeanwhile')], session('errors'));
+
+        $this->seeInDatabase('letters', ['id' => $id, 'subject' => 'Changed meanwhile', 'status' => 'under_review']);
+        $this->seeNumRecords(0, 'letter_assignments', []);
+    }
+
+    public function testReturnedLetterIsCorrectedAndSentBack(): void
+    {
+        [$id, $head] = $this->reviewSetup();
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->act($head, $id, 'return', ['note' => '']);
+        $this->assertArrayHasKey('note', session('errors'));
+        $this->act($head, $id, 'return', ['note' => 'Wrong sender']);
+
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'returned']);
+        $this->actingAs($this->admin)->get("incoming-letters/{$id}")->assertSee('Wrong sender');
+        $this->update($id, ['sender_name' => 'Right Sender']);
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'new', 'sender_name' => 'Right Sender', 'reviewed_by' => null]);
+        $this->actingAs($head)->get("incoming-letters/{$id}")->assertSee('Right Sender');
+    }
+
+    public function testReplacedPdfIsKeptForStaffOnly(): void
+    {
+        [$id, $head] = $this->reviewSetup();
+        $old         = $this->db->table('attachments')->where('letter_id', $id)->get()->getRowArray()['id'];
+        $this->update($id, [], TestLetterFiles::upload(self::PDF . '%new', 'better.pdf'));
+
+        $this->seeInDatabase('attachments', ['letter_id' => $id, 'original_name' => 'better.pdf', 'replaced_at' => null]);
+        $this->assertCount(2, $this->storedFiles());
+        $this->assertTrue($this->opens($head, "incoming-letters/{$id}/attachments/{$old}"));
+        $viewer = $this->user('viewer', $this->department);
+        $this->assertFalse($this->opens($viewer, "incoming-letters/{$id}/attachments/{$old}"));
+        $this->actingAs($viewer)->get("incoming-letters/{$id}")->assertDontSee('letter.pdf');
+    }
+
+    public function testOnlyTheHeadMakesALetterNormalAgain(): void
+    {
+        [$id, $head] = $this->reviewSetup(['confidentiality' => 'confidential']);
+        $this->update($id, ['confidentiality' => 'normal']);
+        $this->assertArrayHasKey('confidentiality', session('errors'));
+        $this->act($this->admin, $id, 'declassify')->assertStatus(403);
+        $this->seeInDatabase('letters', ['id' => $id, 'confidentiality' => 'confidential']);
+
+        $this->act($head, $id, 'declassify');
+        $this->seeInDatabase('letters', ['id' => $id, 'confidentiality' => 'normal']);
+    }
+
+    public function testCancelledNumberCanBeUsedAgainOnce(): void
+    {
+        [$id] = $this->reviewSetup();
+        $this->cancel($id, '');
+        $this->assertArrayHasKey('reason', session('errors'));
+        $this->cancel($id);
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'cancelled', 'cancel_reason' => 'Registered twice']);
+
+        $this->actingAs($this->admin)->get('incoming-letters/create')->assertSee('Use JTM/IN/' . date('Y') . '/0001 again');
+        $this->register(['reuse_letter_id' => (string) $id, 'subject' => 'Second life']);
+        $this->seeInDatabase('letters', ['subject' => 'Second life', 'registration_no' => 'JTM/IN/' . date('Y') . '/0001', 'replaces_letter_id' => $id]);
+
+        $files = count($this->storedFiles());
+        $this->register(['reuse_letter_id' => (string) $id, 'subject' => 'Third']);
+        $this->assertSame(['conflict' => lang('App.letters.numberTaken')], session('errors'));
+        $this->assertCount($files, $this->storedFiles());
+
+        $this->register(['subject' => 'Automatic']);
+        $this->seeInDatabase('letters', ['subject' => 'Automatic', 'registration_no' => 'JTM/IN/' . date('Y') . '/0002']);
+    }
+
+    public function testNumbersOfActiveLettersOrOtherDepartmentsCannotBeTaken(): void
+    {
+        [$id]  = $this->reviewSetup();
+        $other = $this->user('department_admin', $this->department('HR'));
+
+        $this->register(['reuse_letter_id' => (string) $id]);
+        $this->assertSame(['conflict' => lang('App.letters.numberTaken')], session('errors'));
+        $this->cancel($id);
+        $this->register(['reuse_letter_id' => (string) $id], $other);
+        $this->assertSame(['conflict' => lang('App.letters.numberTaken')], session('errors'));
+        $this->seeNumRecords(1, 'letters', []);
+    }
+
+    public function testDatabaseRefusesTwoActiveLettersWithOneNumber(): void
+    {
+        [$id]   = $this->reviewSetup();
+        $letter = $this->db->table('letters')->where('id', $id)->get()->getRowArray();
+        unset($letter['id'], $letter['active_registration_no']);
+
+        $this->expectException(DatabaseException::class);
+        $this->db->table('letters')->insert($letter);
+    }
+
+    public function testDistributionRules(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup();
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $outsider = $this->user('officer', $this->department('HR'));
+        $inactive = $this->user('officer', $this->department, ['is_active' => 0]);
+        $viewer   = $this->user('viewer', $this->department);
+
+        foreach ([[], [$outsider['id']], [$inactive['id']], [$viewer['id']], [$officer['id'], $outsider['id']]] as $officers) {
+            $this->distribute($id, $head, $officers);
+            $this->assertSame(['officers'], array_keys(session('errors')));
+        }
+
+        foreach (['', '2020-01-01', '2027-02-30', '2027-2-3'] as $date) {
+            $this->distribute($id, $head, [$officer['id']], ['due_date' => $date]);
+            $this->assertSame(['due_date'], array_keys(session('errors')));
+        }
+
+        $this->distribute($id, $this->admin, [$officer['id']])->assertStatus(403);
+        $this->seeNumRecords(0, 'letter_assignments', []);
+
+        $second = $this->user('officer', $this->department);
+        $this->distribute($id, $head, [$officer['id'], $second['id']]);
+        $this->seeNumRecords(2, 'letter_assignments', ['letter_id' => $id, 'status' => 'assigned']);
+        $this->seeInDatabase('audit_logs', ['action' => 'letter_distributed', 'user_id' => $head['id']]);
+    }
+
+    public function testRecallOnlyBeforeAnOfficerStarts(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup();
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$officer['id']]);
+        $this->act($head, $id, 'recall');
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'under_review']);
+        $this->seeNumRecords(0, 'letter_assignments', []);
+
+        $this->distribute($id, $head, [$officer['id']]);
+        $this->db->table('letter_assignments')->update(['status' => 'in_progress'], ['letter_id' => $id]);
+        $this->act($head, $id, 'recall');
+        $this->assertSame(['conflict' => lang('App.letters.officerStarted')], session('errors'));
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'distributed']);
+    }
+
+    public function testAssignedOfficerSeesConfidentialLetterAndInstruction(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup(['confidentiality' => 'confidential']);
+        $colleague             = $this->user('officer', $this->department);
+        $this->assertFalse($this->opens($officer, "incoming-letters/{$id}"));
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$officer['id']]);
+
+        $this->actingAs($officer)->get("incoming-letters/{$id}")->assertSee('Please reply');
+        $this->assertFalse($this->opens($colleague, "incoming-letters/{$id}"));
+        $this->act($head, $id, 'recall');
+        $this->assertFalse($this->opens($officer, "incoming-letters/{$id}"));
+    }
+
+    public function testInstructionAndHistoryAreHiddenFromOtherReaders(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup();
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$officer['id']]);
+
+        $body = $this->actingAs($this->user('viewer', $this->department))->get("incoming-letters/{$id}")->response()->getBody();
+        $this->assertStringNotContainsString('Please reply', $body);
+        $this->assertStringNotContainsString('class="history"', $body);
+        $this->actingAs($this->admin)->get("incoming-letters/{$id}")->assertSee('Assigned to officers');
+    }
+
+    public function testOtherDepartmentsCannotActOnTheLetter(): void
+    {
+        [$id]  = $this->reviewSetup();
+        $other = $this->department('HR');
+
+        foreach (['department_head' => ['return', 'distribute', 'recall', 'declassify'], 'department_admin' => ['cancel']] as $role => $actions) {
+            $user = $this->user($role, $other);
+
+            foreach ($actions as $action) {
+                try {
+                    $this->act($user, $id, $action, ['note' => 'x', 'reason' => 'x', 'officers' => [(string) $this->user('officer', $other)['id']], 'instruction' => 'x', 'due_date' => date('Y-m-d')]);
+                    $this->fail("{$action} was allowed");
+                } catch (PageNotFoundException) {
+                    $this->seeInDatabase('letters', ['id' => $id, 'status' => 'new', 'version' => 1]);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param array<string, string> $changes
+     *
+     * @return array{int, array<string, mixed>, array<string, mixed>} Letter id, head and officer
+     */
+    private function reviewSetup(array $changes = []): array
+    {
+        $this->register($changes);
+
+        return [
+            (int) model(LetterModel::class)->orderBy('id', 'DESC')->first()['id'],
+            $this->user('department_head', $this->department),
+            $this->user('officer', $this->department),
+        ];
+    }
+
+    private function version(int $id): string
+    {
+        return (string) $this->db->table('letters')->where('id', $id)->get()->getRowArray()['version'];
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     * @param array<string, mixed> $data
+     */
+    private function act(array $user, int $id, string $action, array $data = []): TestResponse
+    {
+        return $this->actingAs($user)->submit("incoming-letters/{$id}/{$action}", $data + ['version' => $this->version($id)]);
+    }
+
+    private function cancel(int $id, string $reason = 'Registered twice'): void
+    {
+        $this->act($this->admin, $id, 'cancel', ['reason' => $reason]);
+    }
+
+    /**
+     * @param array<string, mixed>   $user
+     * @param list<int|string>       $officers
+     * @param array<string, string>  $changes
+     */
+    private function distribute(int $id, array $user, array $officers, array $changes = []): TestResponse
+    {
+        return $this->act($user, $id, 'distribute', $changes + [
+            'officers' => array_map(strval(...), $officers), 'instruction' => 'Please reply', 'due_date' => date('Y-m-d', strtotime('+7 days')),
+        ]);
+    }
+
+    /**
+     * @param array<string, string> $changes
+     */
+    private function update(int $id, array $changes, mixed $file = null): TestResponse
+    {
+        $letter            = $this->db->table('letters')->where('id', $id)->get()->getRowArray();
+        $this->files->next = $file;
+        $fields            = array_intersect_key($letter, array_flip(['reference_no', 'letter_date', 'received_date', 'sender_name', 'subject', 'category', 'priority', 'confidentiality', 'version']));
+
+        return $this->actingAs($this->admin)->submit("incoming-letters/{$id}", $changes + $fields);
     }
 
     /**

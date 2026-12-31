@@ -26,6 +26,16 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
 $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_admin']], static function (RouteCollection $routes): void {
     $routes->get('create', 'IncomingLetters::create');
     $routes->post('/', 'IncomingLetters::store');
+    $routes->get('(:num)/edit', 'IncomingLetters::edit/$1');
+    $routes->post('(:num)', 'IncomingLetters::update/$1');
+    $routes->post('(:num)/cancel', 'IncomingLetters::cancel/$1');
+});
+
+$routes->group('incoming-letters', ['filter' => ['auth', 'role:department_head']], static function (RouteCollection $routes): void {
+    $routes->post('(:num)/return', 'LetterReviews::returnToAdmin/$1');
+    $routes->post('(:num)/distribute', 'LetterReviews::distribute/$1');
+    $routes->post('(:num)/recall', 'LetterReviews::recall/$1');
+    $routes->post('(:num)/declassify', 'LetterReviews::declassify/$1');
 });
 
 $routes->group('admin', ['filter' => ['auth', 'role:super_admin'], 'namespace' => 'App\Controllers\Admin'], static function (RouteCollection $routes): void {

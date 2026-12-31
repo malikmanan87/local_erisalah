@@ -39,7 +39,7 @@
     // A double click must not register the same letter twice.
     document.querySelectorAll('form[data-submit-once]').forEach((form) => {
         const button = form.querySelector('[type=submit]');
-        form.addEventListener('submit', () => { button.disabled = true; });
+        form.addEventListener('submit', (e) => { button.disabled = !e.defaultPrevented; });
         addEventListener('pageshow', () => { button.disabled = false; });
     });
 

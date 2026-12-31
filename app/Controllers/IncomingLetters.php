@@ -2,10 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Enums\Role;
+use App\Exceptions\LetterConflict;
 use App\Libraries\LetterFiles;
 use App\Models\AttachmentModel;
 use App\Models\AuditLogModel;
+use App\Models\LetterAssignmentModel;
+use App\Models\LetterHistoryModel;
 use App\Models\LetterModel;
+use App\Models\UserModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -39,75 +44,162 @@ class IncomingLetters extends BaseController
 
     public function create(): string
     {
-        return view('incoming_letters/form', [
-            'title'    => lang('App.letters.incoming.register'),
-            'maxBytes' => LetterFiles::MAX_BYTES,
-        ]);
+        return $this->form(null);
     }
 
     public function store(): RedirectResponse
     {
-        $user   = service('currentUser')->get();
-        $files  = service('letterFiles');
-        $model  = model(LetterModel::class);
-        $fields = [];
-
-        foreach (['reference_no', 'letter_date', 'received_date', 'sender_name', 'subject', 'category', 'priority', 'confidentiality'] as $name) {
-            $fields[$name] = $this->postText($name);
-        }
-
-        $errors = $model->validate($fields) ? [] : $model->errors();
-        // The rule also accepts 2026-1-5, which would not compare or sort correctly.
-        foreach (['letter_date', 'received_date'] as $name) {
-            if (! isset($errors[$name])) {
-                $fields[$name] = date('Y-m-d', strtotime($fields[$name]));
-            }
-        }
-
-        $errors += $this->dateErrors($fields, $errors);
+        $user    = service('currentUser')->get();
+        $files   = service('letterFiles');
         $file    = $files->fromRequest($this->request);
+        $reuseId = (int) $this->postText('reuse_letter_id') ?: null;
+
+        [$fields, $errors] = $this->validatedFields();
 
         if (($problem = $files->problem($file)) !== null) {
             $errors['attachment'] = lang($problem);
         }
 
         if ($errors !== []) {
-            return $this->backToForm($errors);
+            return $this->backToForm(null, $errors);
         }
 
         $stored = $files->store($file);
 
         try {
-            $letter = $model->registerIncoming($fields, $stored, $user);
+            $letter = model(LetterModel::class)->registerIncoming($fields, $stored, $user, $reuseId);
         } catch (Throwable $e) {
-            $files->delete($stored['stored_name']);
-            log_message('error', 'Incoming letter not saved: ' . $e);
-
-            return $this->backToForm(['save' => lang('App.letters.saveFailed')]);
+            return $this->backToForm(null, $this->saveErrors($e, $stored));
         }
 
         return redirect()->to(site_url('incoming-letters/' . $letter['id']))
             ->with('message', lang('App.letters.registeredAs', [$letter['registration_no']]));
     }
 
-    public function show(string $id): string
+    public function edit(string $id): RedirectResponse|string
     {
         $letter = $this->findOrFail($id);
-        model(AuditLogModel::class)->record('letter_viewed', service('currentUser')->get(), 'letter', (int) $letter['id']);
+
+        return in_array($letter['status'], LetterModel::EDITABLE_STATUSES, true) ? $this->form($letter) : $this->locked($letter);
+    }
+
+    public function update(string $id): RedirectResponse
+    {
+        $user   = service('currentUser')->get();
+        $letter = $this->findOrFail($id);
+
+        if (! in_array($letter['status'], LetterModel::EDITABLE_STATUSES, true)) {
+            return $this->locked($letter);
+        }
+
+        [$fields, $errors] = $this->validatedFields();
+
+        if ($letter['confidentiality'] === 'confidential' && $fields['confidentiality'] === 'normal') {
+            $errors['confidentiality'] = lang('App.letters.onlyHeadDeclassifies');
+        }
+
+        $files = service('letterFiles');
+        $file  = $files->fromRequest($this->request);
+
+        // Without a new file the current PDF stays.
+        if ($file !== null && $file->getError() === UPLOAD_ERR_NO_FILE) {
+            $file = null;
+        }
+
+        if ($file !== null && ($problem = $files->problem($file)) !== null) {
+            $errors['attachment'] = lang($problem);
+        }
+
+        if ($errors !== []) {
+            return $this->backToForm($letter, $errors);
+        }
+
+        $stored = $file === null ? null : $files->store($file);
+
+        try {
+            service('letterWorkflow')->update((int) $letter['id'], (int) $this->postText('version'), $fields, $stored, $user);
+        } catch (Throwable $e) {
+            $errors = $this->saveErrors($e, $stored);
+
+            return $e instanceof LetterConflict
+                ? redirect()->to(site_url('incoming-letters/' . $letter['id']))->with('errors', $errors)
+                : $this->backToForm($letter, $errors);
+        }
+
+        // Making a colleague's letter confidential hides it from the admin who did so.
+        $visible = model(LetterModel::class)->findIncoming((int) $letter['id'], $user) !== null;
+
+        return redirect()->to(site_url('incoming-letters' . ($visible ? '/' . $letter['id'] : '')))
+            ->with('message', lang('App.common.saved', [$letter['registration_no']]));
+    }
+
+    public function cancel(string $id): RedirectResponse
+    {
+        $letter   = $this->findOrFail($id);
+        $reason   = $this->postText('reason');
+        $redirect = redirect()->to(site_url('incoming-letters/' . $letter['id']));
+
+        if ($reason === '' || mb_strlen($reason) > 500) {
+            return $redirect->withInput()->with('errors', ['reason' => lang('App.letters.reasonLength')]);
+        }
+
+        try {
+            service('letterWorkflow')->cancel((int) $letter['id'], (int) $this->postText('version'), $reason, service('currentUser')->get());
+        } catch (LetterConflict $e) {
+            return $redirect->with('errors', ['conflict' => lang($e->getMessage())]);
+        }
+
+        return $redirect->with('message', lang('App.letters.cancelledMessage', [$letter['registration_no']]));
+    }
+
+    public function show(string $id): string
+    {
+        $current = service('currentUser');
+        $user    = $current->get();
+        $letter  = $this->findOrFail($id);
+
+        if (service('letterWorkflow')->open($letter, $user)) {
+            $letter = $this->findOrFail($id);
+        }
+
+        model(AuditLogModel::class)->record('letter_viewed', $user, 'letter', (int) $letter['id']);
+
+        $isStaff     = $current->is(Role::DepartmentAdmin, Role::DepartmentHead);
+        $assignments = model(LetterAssignmentModel::class)->forLetter((int) $letter['id']);
+
+        // Instructions are for the people handling the letter, not for everyone who may read it.
+        if (! $isStaff && ! in_array((int) $user['id'], array_map(intval(...), array_column($assignments, 'officer_id')), true)) {
+            $assignments = [];
+        }
+
+        $attachments = model(AttachmentModel::class)->where('letter_id', $letter['id'])->orderBy('id', 'DESC')->findAll();
+        $newer       = model(LetterModel::class)->select('id')->where('replaces_letter_id', $letter['id'])->first();
+        $canReview   = $current->is(Role::DepartmentHead) && $letter['status'] === 'under_review';
 
         return view('incoming_letters/show', [
             'title'       => lang('App.letters.incoming.details'),
             'letter'      => $letter,
-            'attachments' => model(AttachmentModel::class)->where('letter_id', $letter['id'])->orderBy('id')->findAll(),
+            'attachments' => array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] === null),
+            'oldFiles'    => $isStaff ? array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] !== null) : [],
+            'assignments' => $assignments,
+            'history'     => $isStaff ? model(LetterHistoryModel::class)->forLetter((int) $letter['id']) : [],
+            'replacedBy'  => $newer === null ? null : model(LetterModel::class)->findIncoming((int) $newer['id'], $user),
+            'replaces'    => $letter['replaces_letter_id'] === null ? null : model(LetterModel::class)->findIncoming((int) $letter['replaces_letter_id'], $user),
+            'canEdit'     => $current->is(Role::DepartmentAdmin) && in_array($letter['status'], LetterModel::EDITABLE_STATUSES, true),
+            'canReview'   => $canReview,
+            'canRecall'   => $current->is(Role::DepartmentHead) && $letter['status'] === 'distributed',
+            'officers'    => $canReview ? model(UserModel::class)
+                ->where(['department_id' => $user['department_id'], 'role' => Role::Officer->value, 'is_active' => 1])
+                ->orderBy('name')->findAll() : [],
         ]);
     }
-
     public function attachment(string $id, string $attachmentId): ResponseInterface
     {
         $letter     = $this->findOrFail($id);
         $attachment = model(AttachmentModel::class)->where('letter_id', $letter['id'])->find((int) $attachmentId);
 
-        if ($attachment === null) {
+        // Only staff may open a PDF that has been replaced; it may have been attached by mistake.
+        if ($attachment === null || ($attachment['replaced_at'] !== null && ! service('currentUser')->is(Role::DepartmentAdmin, Role::DepartmentHead))) {
             throw PageNotFoundException::forPageNotFound();
         }
 
@@ -135,13 +227,74 @@ class IncomingLetters extends BaseController
      */
     private function findOrFail(string $id): array
     {
-        return model(LetterModel::class)
-            ->withDepartment()->incomingFor(service('currentUser')->get())
-            ->select('users.name AS created_by_name')
-            ->join('users', 'users.id = letters.created_by')
-            ->find((int) $id) ?? throw PageNotFoundException::forPageNotFound();
+        return model(LetterModel::class)->findIncoming((int) $id, service('currentUser')->get())
+            ?? throw PageNotFoundException::forPageNotFound();
     }
 
+    /**
+     * @param array<string, mixed>|null $letter Null for a new letter
+     */
+    private function form(?array $letter): string
+    {
+        return view('incoming_letters/form', [
+            'title'    => lang($letter === null ? 'App.letters.incoming.register' : 'App.letters.incoming.edit'),
+            'letter'   => $letter,
+            'reusable' => $letter === null ? model(LetterModel::class)->reusableNumbers(service('currentUser')->get()) : [],
+            'maxBytes' => LetterFiles::MAX_BYTES,
+        ]);
+    }
+
+    /**
+     * @return array{array<string, string>, array<string, string>} Fields and errors
+     */
+    private function validatedFields(): array
+    {
+        $model  = model(LetterModel::class);
+        $fields = [];
+
+        foreach (['reference_no', 'letter_date', 'received_date', 'sender_name', 'subject', 'category', 'priority', 'confidentiality'] as $name) {
+            $fields[$name] = $this->postText($name);
+        }
+
+        $errors = $model->validate($fields) ? [] : $model->errors();
+
+        // The rule also accepts 2026-1-5, which would not compare or sort correctly.
+        foreach (['letter_date', 'received_date'] as $name) {
+            if (! isset($errors[$name])) {
+                $fields[$name] = date('Y-m-d', strtotime($fields[$name]));
+            }
+        }
+
+        return [$fields, $errors + $this->dateErrors($fields, $errors)];
+    }
+
+    /**
+     * @param array<string, int|string>|null $stored The uploaded file, which is no longer needed
+     *
+     * @return array<string, string>
+     */
+    private function saveErrors(Throwable $e, ?array $stored): array
+    {
+        if ($stored !== null) {
+            service('letterFiles')->delete($stored['stored_name']);
+        }
+
+        if ($e instanceof LetterConflict) {
+            return ['conflict' => lang($e->getMessage())];
+        }
+
+        log_message('error', 'Incoming letter not saved: ' . $e);
+
+        return ['save' => lang('App.letters.saveFailed')];
+    }
+
+    /**
+     * @param array<string, mixed> $letter
+     */
+    private function locked(array $letter): RedirectResponse
+    {
+        return redirect()->to(site_url('incoming-letters/' . $letter['id']))->with('errors', ['locked' => lang('App.letters.locked')]);
+    }
     /**
      * @param array<string, string> $fields
      * @param array<string, string> $errors Problems found so far
@@ -164,10 +317,11 @@ class IncomingLetters extends BaseController
     }
 
     /**
-     * @param array<string, string> $errors
+     * @param array<string, mixed>|null $letter
+     * @param array<string, string>     $errors
      */
-    private function backToForm(array $errors): RedirectResponse
+    private function backToForm(?array $letter, array $errors): RedirectResponse
     {
-        return redirect()->to(site_url('incoming-letters/create'))->withInput()->with('errors', $errors);
+        return redirect()->to(site_url('incoming-letters/' . ($letter === null ? 'create' : $letter['id'] . '/edit')))->withInput()->with('errors', $errors);
     }
 }

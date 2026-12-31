@@ -1,26 +1,44 @@
 <?php
 use App\Models\LetterModel;
 
-$value   = static fn (string $name, string $default = ''): string => esc((string) old($name, $default, false), 'attr');
-$options = static function (string $name, array $choices, string $labels, string $default = ''): string {
+$value   = static fn (string $name, string $default = ''): string => esc((string) old($name, $letter[$name] ?? $default, false), 'attr');
+$options = static function (string $name, array $choices, string $labels, string $default = '') use ($letter): string {
     $html = '';
 
     foreach ($choices as $choice) {
-        $html .= '<option value="' . $choice . '"' . (old($name, $default, false) === $choice ? ' selected' : '') . '>'
+        $html .= '<option value="' . $choice . '"' . (old($name, $letter[$name] ?? $default, false) === $choice ? ' selected' : '') . '>'
             . esc(lang("App.{$labels}.{$choice}")) . '</option>';
     }
 
     return $html;
 };
+
+$action = 'incoming-letters' . ($letter === null ? '' : '/' . $letter['id']);
+// Only the head may make a confidential letter normal again.
+$confidentialities = ($letter['confidentiality'] ?? '') === 'confidential' ? ['confidential'] : LetterModel::CONFIDENTIALITIES;
 ?>
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<form class="card form" method="post" action="<?= site_url('incoming-letters') ?>" enctype="multipart/form-data" data-submit-once>
+<form class="card form" method="post" action="<?= site_url($action) ?>" enctype="multipart/form-data" data-submit-once>
     <?= csrf_field() ?>
+    <?php if ($letter !== null): ?><input type="hidden" name="version" value="<?= (int) $letter['version'] ?>"><?php endif ?>
     <h2><?= lang('App.letters.information') ?></h2>
-    <p class="caption"><?= lang('App.common.required') ?> <?= lang('App.letters.numberNote') ?></p>
+    <p class="caption"><?= lang('App.common.required') ?> <?= $letter === null ? lang('App.letters.numberNote') : '' ?></p>
     <div class="field-grid">
+        <?php if ($letter !== null): ?>
+            <p class="full"><?= lang('App.letters.registrationNo') ?>: <strong><?= esc($letter['registration_no']) ?></strong></p>
+        <?php elseif ($reusable !== []): ?>
+            <label class="full"><?= lang('App.letters.registrationNo') ?>
+                <select name="reuse_letter_id">
+                    <option value=""><?= lang('App.letters.nextNumber') ?></option>
+                    <?php foreach ($reusable as $number): ?>
+                        <option value="<?= $number['id'] ?>" <?= (string) $number['id'] === old('reuse_letter_id', '', false) ? 'selected' : '' ?>><?= esc(lang('App.letters.reuseNumber', [$number['registration_no']]) . ' - ' . ($number['subject'] ?? lang('App.confidentialities.confidential'))) ?></option>
+                    <?php endforeach ?>
+                </select>
+                <small><?= lang('App.letters.reuseHint') ?></small>
+            </label>
+        <?php endif ?>
         <label><?= lang('App.letters.referenceNo') ?> *<input type="text" name="reference_no" value="<?= $value('reference_no') ?>" maxlength="100" required></label>
         <label><?= lang('App.letters.incoming.party') ?> *<input type="text" name="sender_name" value="<?= $value('sender_name') ?>" maxlength="150" required></label>
         <label><?= lang('App.letters.letterDate') ?> *<input type="date" name="letter_date" value="<?= $value('letter_date') ?>" max="<?= date('Y-m-d') ?>" required></label>
@@ -36,17 +54,17 @@ $options = static function (string $name, array $choices, string $labels, string
             <select name="priority" required><?= $options('priority', LetterModel::PRIORITIES, 'priorities', 'normal') ?></select>
         </label>
         <label><?= lang('App.letters.confidentiality') ?> *
-            <select name="confidentiality" required><?= $options('confidentiality', LetterModel::CONFIDENTIALITIES, 'confidentialities', 'normal') ?></select>
-            <small><?= lang('App.letters.confidentialHint') ?></small>
+            <select name="confidentiality" required><?= $options('confidentiality', $confidentialities, 'confidentialities', 'normal') ?></select>
+            <small><?= lang(count($confidentialities) === 1 ? 'App.letters.onlyHeadDeclassifies' : 'App.letters.confidentialHint') ?></small>
         </label>
-        <label><?= lang('App.letters.attachment') ?> *
-            <input type="file" name="attachment" accept="application/pdf,.pdf" required data-max-bytes="<?= $maxBytes ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge'), 'attr') ?>">
-            <small><?= lang(session('errors') ? 'App.letters.fileAgain' : 'App.letters.fileHint') ?></small>
+        <label><?= lang($letter === null ? 'App.letters.attachment' : 'App.letters.newAttachment') ?><?= $letter === null ? ' *' : '' ?>
+            <input type="file" name="attachment" accept="application/pdf,.pdf" <?= $letter === null ? 'required' : '' ?> data-max-bytes="<?= $maxBytes ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge'), 'attr') ?>">
+            <small><?= lang($letter !== null ? 'App.letters.newFileHint' : (session('errors') ? 'App.letters.fileAgain' : 'App.letters.fileHint')) ?></small>
         </label>
     </div>
     <div class="form-actions">
-        <button class="button button-primary" type="submit"><?= lang('App.common.save') ?></button>
-        <a class="quiet-link" href="<?= site_url('incoming-letters') ?>"><?= lang('App.common.cancel') ?></a>
+        <button class="button button-primary" type="submit"><?= lang(($letter['status'] ?? '') === 'returned' ? 'App.letters.saveAndResubmit' : 'App.common.save') ?></button>
+        <a class="quiet-link" href="<?= site_url($action) ?>"><?= lang('App.common.cancel') ?></a>
     </div>
 </form>
 <?= $this->endSection() ?>
