@@ -8,6 +8,7 @@ use App\Libraries\LetterFiles;
 use App\Models\AttachmentModel;
 use App\Models\AuditLogModel;
 use App\Models\DepartmentModel;
+use App\Models\DepartmentSettingModel;
 use App\Models\LetterHistoryModel;
 use App\Models\LetterModel;
 use App\Models\LetterRecipientModel;
@@ -73,10 +74,11 @@ class OutgoingLetters extends OutgoingLetterController
             return $this->backToForm(null, $errors);
         }
 
-        $stored = $files->store($file);
+        $stored    = $files->store($file);
+        $automatic = $this->suggestsReference() && $fields['reference_no'] === $this->postText('suggested_reference');
 
         try {
-            $id = service('outgoingWorkflow')->draft($fields, $recipients, $stored, service('currentUser')->get());
+            $id = service('outgoingWorkflow')->draft($fields, $recipients, $stored, service('currentUser')->get(), $automatic);
         } catch (Throwable $e) {
             return $this->backToForm(null, $this->saveErrors($e, $stored));
         }
@@ -229,6 +231,7 @@ class OutgoingLetters extends OutgoingLetterController
             'canWithdraw' => $manage && $letter['status'] === 'pending_approval' && (int) $letter['created_by'] === (int) $user['id'],
             'canSend'     => $manage && $letter['status'] === 'approved',
             'canArchive'  => $manage && $letter['status'] === 'sent',
+            'canRenumber' => $letter['status'] === 'approved' && $letter['number_base'] !== null && service('currentUser')->is(Role::DepartmentAdmin, Role::DepartmentHead),
             'canApprove'  => $canApprove,
             'canRevoke'   => $isHead && $letter['status'] === 'approved',
             'reusable'    => $canApprove && $letter['registration_no'] === null ? model(LetterModel::class)->reusableNumbers($user, 'outgoing') : [],
@@ -281,8 +284,15 @@ class OutgoingLetters extends OutgoingLetterController
             'letter'      => $letter,
             'recipients'  => $letter === null ? [] : model(LetterRecipientModel::class)->forLetter((int) $letter['id']),
             'departments' => $this->departments(),
+            'suggested'   => $letter === null && $this->suggestsReference()
+                ? service('letterNumbers')->peek((int) service('currentUser')->get()['department_id'], 'reference')['text'] : '',
             'maxBytes'    => LetterFiles::MAX_BYTES,
         ]);
+    }
+
+    private function suggestsReference(): bool
+    {
+        return model(DepartmentSettingModel::class)->forDepartment((int) service('currentUser')->get()['department_id'])['reference_format'] !== '';
     }
 
     /**

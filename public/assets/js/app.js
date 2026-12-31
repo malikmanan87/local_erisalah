@@ -37,6 +37,21 @@
         addEventListener('pageshow', () => { button.disabled = false; });
     });
 
+    // Shows what the next letter number will look like while its format is being typed.
+    const numbers = document.querySelector('form[data-number-settings]');
+    if (numbers) {
+        const show = () => numbers.querySelectorAll('[data-preview]').forEach((preview) => {
+            const type = preview.dataset.preview;
+            const digits = type === 'reference' ? 1 : Number(numbers.elements.number_digits.value);
+            preview.textContent = numbers.elements[`${type}_format`].value.trim()
+                .replaceAll('{DEPT}', numbers.dataset.code)
+                .replaceAll('{YEAR}', numbers.dataset.year)
+                .replaceAll('{NO}', numbers.elements[`${type}_next`].value.padStart(digits, '0')) || '-';
+        });
+        numbers.addEventListener('input', show);
+        show();
+    }
+
     const account = document.querySelector('.account');
     document.addEventListener('click', (e) => {
         if (account?.open && !account.contains(e.target)) account.open = false;

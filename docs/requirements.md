@@ -24,7 +24,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 | Surat Sulit | Super Admin tidak boleh membukanya |
 | Kemas kini surat | Dibenarkan sehingga Ketua Jabatan membuat keputusan (bahagian 3.1) |
 | Guna semula nombor | Nombor surat yang dibatalkan boleh dipilih semula, tidak automatik (bahagian 3.2) |
-| Format nombor | Sementara: `JTM/IN/2026/0001` dan `JTM/OUT/2026/0001` |
+| Format nombor | Setiap jabatan menetapkan formatnya sendiri (bahagian 3.4). Format asal: `JTM/IN/2026/0001` dan `JTM/OUT/2026/0001` |
 | ID log masuk | ID pengguna, bukan e-mel; e-mel adalah pilihan |
 | Bahasa | Dwibahasa: English dan Bahasa Melayu |
 | Pangkalan data | `erisalah_db` |
@@ -76,7 +76,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 | Distributed | Tidak. Ketua boleh tarik balik jika belum ada pegawai bertindak | - |
 | In progress dan seterusnya, Cancelled | Tidak | - |
 
-- Nombor pendaftaran, jabatan pemilik dan nama pendaftar tidak boleh diubah.
+- Jabatan pemilik dan nama pendaftar tidak boleh diubah. Nombor turutan boleh diubah dengan sebab (bahagian 3.4).
 - PDF boleh diganti; PDF lama disimpan dan hanya dilihat oleh Admin dan Ketua Jabatan.
 - Admin boleh menukar Biasa kepada Sulit. Hanya Ketua Jabatan boleh menukar Sulit kepada Biasa.
 - Setiap perubahan direkod dengan nama, masa, nilai lama dan nilai baharu.
@@ -85,7 +85,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 ### 3.2 Batal dan guna semula nombor
 
 - Surat tidak dipadam. Admin membatalkannya bersama sebab, semasa ia masih boleh dikemas kini.
-- Nombornya boleh dipilih semula semasa mendaftar surat lain dalam jabatan, jenis dan tahun yang sama.
+- Nombornya boleh dipilih semula semasa mendaftar surat lain dalam jabatan, jenis dan siri yang sama.
 - Hanya satu surat aktif boleh memegang sesuatu nombor. Pangkalan data menguatkuasakannya.
 - Surat baharu dipautkan kepada surat yang dibatalkan.
 
@@ -99,12 +99,31 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 - Surat ditanda Overdue apabila tarikh akhir telah lepas dan masih ada pegawai yang belum selesai.
 - Hanya Admin Jabatan boleh mengarkibkan surat, dan hanya selepas ia Completed.
 
+### 3.4 Tetapan jabatan dan nombor surat
+
+Admin Jabatan mengurus tetapan jabatannya sendiri melalui menu Settings.
+
+| Tetapan | Asal | Catatan |
+|---|---|---|
+| Format no. pendaftaran surat masuk | `{DEPT}/IN/{YEAR}/{NO}` | Mesti ada `{NO}` sekali sahaja |
+| Format no. pendaftaran surat keluar | `{DEPT}/OUT/{YEAR}/{NO}` | Mesti berbeza daripada format surat masuk |
+| Format no. rujukan surat keluar | Kosong | Jika diisi, no. rujukan dicadangkan dalam draf dan boleh diubah |
+| Bilangan digit | 4 | 3 hingga 6; tidak digunakan untuk no. rujukan |
+| Mula semula setiap tahun | Ya | Jika ya, format no. pendaftaran mesti ada `{YEAR}` |
+| Nombor seterusnya | Automatik | Boleh diubah untuk menyambung buku daftar terdahulu |
+| Tempoh tindakan biasa | 7 hari | Tarikh akhir yang dicadangkan kepada Ketua Jabatan |
+
+- Tetapan baharu digunakan untuk surat baharu sahaja. Setiap perubahan direkod dalam `audit_logs`.
+- Nombor turutan pada satu surat boleh diubah dengan sebab: surat masuk oleh Admin Jabatan sehingga Ketua membuat keputusan; surat keluar oleh Admin atau Ketua Jabatan selepas diluluskan dan sebelum dihantar.
+- Nombor yang sudah digunakan ditolak, termasuk nombor surat yang dibatalkan. Nombor yang melangkau siri memerlukan pengesahan.
+- Nombor automatik menyambung daripada nombor tertinggi.
+
 ## 4. Aliran surat keluar
 
 1. Admin Jabatan atau Pegawai menyediakan draf, memuat naik PDF dan memilih penerima: jabatan berdaftar, pihak luar, atau kedua-duanya.
 2. Penyedia menghantar draf untuk kelulusan.
 3. Ketua Jabatan meluluskan, atau memulangkan draf dengan catatan.
-4. Nombor surat keluar dijana selepas kelulusan, contohnya `JTM/OUT/2026/0001`.
+4. Nombor surat keluar dijana semasa kelulusan, contohnya `JTM/OUT/2026/0001`.
 5. Penyedia atau Admin merekod tarikh dan cara penghantaran. Salinan bertandatangan boleh dimuat naik pada masa ini.
 6. Surat yang telah dihantar diarkibkan.
 
@@ -171,7 +190,8 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 |---|---|---|
 | `departments` | Jabatan berdaftar | `code` (unik), `name`, `is_active` |
 | `users` | Akaun pengguna | `department_id`, `name`, `username` (unik), `email` (unik, pilihan), `password_hash`, `role`, `is_active`, `must_change_password`, `locale` |
-| `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, medan bahagian 6, `sent_date`, `sent_method`, `status`, `version`, `cancel_reason`, `replaces_letter_id`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
+| `department_settings` | Tetapan setiap jabatan | `department_id`, `incoming_format`, `outgoing_format`, `reference_format`, `number_digits`, `restart_yearly`, `due_days` |
+| `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, `running_no`, `number_base`, `number_year`, medan bahagian 6, `sent_date`, `sent_method`, `status`, `version`, `cancel_reason`, `replaces_letter_id`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
 | `letter_recipients` | Penerima surat keluar | `letter_id`, `department_id` atau `external_name`, `status`, `incoming_letter_id`, `reject_reason`, `handled_by`, `handled_at` |
 | `letter_assignments` | Tugasan setiap pegawai | `letter_id`, `officer_id`, `assigned_by`, `instruction`, `due_date`, `status`, `completed_at` |
 | `letter_history` | Sejarah perubahan surat | `letter_id`, `user_id`, `action`, `note`, `changes` |
@@ -179,7 +199,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 | `attachments` | Maklumat fail | `letter_id`, `assignment_update_id`, `original_name`, `stored_name`, `size`, `sha256`, `uploaded_by`, `replaced_at` |
 | `notifications` | Notifikasi dalam sistem | `user_id`, `letter_id`, `type`, `read_at` |
 | `audit_logs` | Sejarah: daftar, lihat, agih, kemas kini, muat turun | `user_id`, `department_id`, `action`, `subject_type`, `subject_id`, `details`, `ip_address` |
-| `number_sequences` | Nombor siri setiap jabatan, arah dan tahun | `department_id`, `direction`, `year`, `last_number` |
+| `number_sequences` | Nombor siri setiap jabatan, jenis dan tahun; tahun 0 untuk siri yang tidak bermula semula | `department_id`, `direction`, `year`, `last_number` |
 
 - Setiap jabatan mempunyai rekod surat sendiri, jadi satu surat antara jabatan menjadi satu rekod keluar dan satu rekod masuk yang dipautkan melalui `letter_recipients`.
 - Nombor dijana dalam transaksi supaya dua pendaftaran serentak tidak mendapat nombor yang sama.

@@ -45,6 +45,11 @@ if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin)) {
                 </div>
             <?php endif ?>
         <?php endforeach ?>
+        <?php if (service('currentUser')->is(Role::DepartmentAdmin)): ?>
+            <a class="nav-item <?= $path === 'settings' ? 'active' : '' ?>" href="<?= site_url('settings') ?>" title="<?= esc(lang('App.nav.settings'), 'attr') ?>">
+                <span class="menu-icon"><?= icon('settings') ?></span><span class="label"><?= lang('App.nav.settings') ?></span>
+            </a>
+        <?php endif ?>
     </nav>
     <p class="sidebar-footer label"><?= lang('App.tagline') ?></p>
 </aside>

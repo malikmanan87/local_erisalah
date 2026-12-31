@@ -19,7 +19,7 @@ $chosen    = (array) old('officers', [], false);
                         <?php endforeach ?>
                     </fieldset>
                     <label><?= lang('App.letters.instruction') ?> *<textarea name="instruction" rows="4" maxlength="2000" required><?= esc(old('instruction', '', false)) ?></textarea></label>
-                    <label class="short"><?= lang('App.letters.dueDate') ?> *<input type="date" name="due_date" value="<?= esc(old('due_date', '', false), 'attr') ?>" min="<?= date('Y-m-d') ?>" required></label>
+                    <label class="short"><?= lang('App.letters.dueDate') ?> *<input type="date" name="due_date" value="<?= esc(old('due_date', $dueDate, false), 'attr') ?>" min="<?= date('Y-m-d') ?>" required></label>
                 </div>
                 <div class="form-actions"><button class="button button-primary" type="submit"><?= lang('App.letters.distribute') ?></button></div>
             </form>

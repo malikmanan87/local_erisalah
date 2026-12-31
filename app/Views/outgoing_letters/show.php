@@ -73,6 +73,7 @@ $version   = '<input type="hidden" name="version" value="' . (int) $letter['vers
             <button class="button button-primary" type="submit"><?= lang('App.letters.archive') ?></button>
         </form>
     <?php endif ?>
+    <?php if ($canRenumber): ?><?= $this->include('letters/number_form') ?><?php endif ?>
     <?php if ($canRevoke): ?>
         <?= view('outgoing_letters/note_form', ['letter' => $letter, 'action' => 'revoke', 'name' => 'note', 'summary' => lang('App.letters.revoke'), 'label' => lang('App.letters.returnNote'), 'hint' => lang('App.letters.revokeHint'), 'button' => lang('App.letters.revoke')]) ?>
     <?php endif ?>

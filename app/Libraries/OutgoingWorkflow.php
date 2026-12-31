@@ -17,12 +17,18 @@ class OutgoingWorkflow extends LetterChanges
      * @param array{departments: array<int, string>, external: list<string>} $recipients
      * @param array<string, int|string>                                      $file       From LetterFiles::store()
      * @param array<string, mixed>                                           $user
+     * @param bool                                                           $automaticReference The user kept the suggested reference number
      *
      * @return int The new letter's id
      */
-    public function draft(array $fields, array $recipients, array $file, array $user): int
+    public function draft(array $fields, array $recipients, array $file, array $user, bool $automaticReference = false): int
     {
-        return $this->transaction(function () use ($fields, $recipients, $file, $user): int {
+        return $this->transaction(function () use ($fields, $recipients, $file, $user, $automaticReference): int {
+            if ($automaticReference) {
+                // Someone else may have taken the suggested number since the form was opened.
+                $fields['reference_no'] = service('letterNumbers')->next((int) $user['department_id'], 'reference')['text'];
+            }
+
             $now = date('Y-m-d H:i:s');
             $this->db->table('letters')->insert($fields + [
                 'department_id' => (int) $user['department_id'],
@@ -112,7 +118,7 @@ class OutgoingWorkflow extends LetterChanges
             $changes = [];
 
             if ($letter['registration_no'] === null) {
-                $columns += ['registration_no' => model(LetterModel::class)->takeNumber($user, 'outgoing', $reuseId), 'replaces_letter_id' => $reuseId];
+                $columns += model(LetterModel::class)->takeNumber($user, 'outgoing', $reuseId) + ['replaces_letter_id' => $reuseId];
                 $changes[] = ['field' => 'registration_no', 'old' => null, 'new' => $columns['registration_no']];
             }
 

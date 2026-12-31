@@ -5,6 +5,7 @@ namespace Config;
 use App\Libraries\CurrentUser;
 use App\Libraries\DeliveryWorkflow;
 use App\Libraries\LetterFiles;
+use App\Libraries\LetterNumbers;
 use App\Libraries\LetterWorkflow;
 use App\Libraries\OutgoingWorkflow;
 use CodeIgniter\Config\BaseService;
@@ -40,6 +41,15 @@ class Services extends BaseService
         }
 
         return new LetterFiles();
+    }
+
+    public static function letterNumbers(bool $getShared = true): LetterNumbers
+    {
+        if ($getShared) {
+            return static::getSharedInstance('letterNumbers');
+        }
+
+        return new LetterNumbers(db_connect());
     }
 
     public static function letterWorkflow(bool $getShared = true): LetterWorkflow

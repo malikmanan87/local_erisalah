@@ -33,6 +33,7 @@ $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_admin'
     $routes->get('(:num)/edit', 'IncomingLetters::edit/$1');
     $routes->post('(:num)', 'IncomingLetters::update/$1');
     $routes->post('(:num)/cancel', 'IncomingLetters::cancel/$1');
+    $routes->post('(:num)/number', 'LetterRenumbering::incoming/$1');
     $routes->post('(:num)/archive', 'IncomingLetters::archive/$1');
 });
 
@@ -57,6 +58,13 @@ $routes->group('outgoing-letters', ['filter' => ['auth', 'role:department_admin,
     $routes->post('(:num)/sent', 'OutgoingLetters::markSent/$1');
     $routes->post('(:num)/archive', 'OutgoingLetters::archive/$1');
     $routes->post('(:num)/cancel', 'OutgoingLetters::cancel/$1');
+});
+
+$routes->post('outgoing-letters/(:num)/number', 'LetterRenumbering::outgoing/$1', ['filter' => ['auth', 'role:department_admin,department_head']]);
+
+$routes->group('settings', ['filter' => ['auth', 'role:department_admin']], static function (RouteCollection $routes): void {
+    $routes->get('/', 'Settings::index');
+    $routes->post('/', 'Settings::update');
 });
 
 $routes->group('outgoing-letters', ['filter' => ['auth', 'role:department_head']], static function (RouteCollection $routes): void {

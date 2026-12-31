@@ -32,7 +32,7 @@ $action   = 'outgoing-letters' . ($letter === null ? '' : '/' . $letter['id']);
         <?php if ($numbered): ?>
             <p class="full"><?= lang('App.letters.registrationNo') ?>: <strong><?= esc($letter['registration_no']) ?></strong></p>
         <?php endif ?>
-        <label><?= lang('App.letters.referenceNo') ?> *<input type="text" name="reference_no" value="<?= $value('reference_no') ?>" maxlength="100" required></label>
+        <label><?= lang('App.letters.referenceNo') ?> *<input type="text" name="reference_no" value="<?= $value('reference_no', $suggested) ?>" maxlength="100" required><?php if ($suggested !== ''): ?><input type="hidden" name="suggested_reference" value="<?= $value('suggested_reference', $suggested) ?>"><small><?= lang('App.letters.referenceSuggested') ?></small><?php endif ?></label>
         <label><?= lang('App.letters.letterDate') ?> *<input type="date" name="letter_date" value="<?= $value('letter_date', date('Y-m-d')) ?>" required></label>
         <label class="full"><?= lang('App.letters.subject') ?> *<input type="text" name="subject" value="<?= $value('subject') ?>" maxlength="255" required></label>
         <fieldset class="full recipients">

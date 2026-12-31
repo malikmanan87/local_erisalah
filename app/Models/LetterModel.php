@@ -34,13 +34,16 @@ class LetterModel extends Model
     public const OUTGOING_RELEASED = ['approved', 'sent', 'archived'];
     public const SENT_METHODS      = ['email', 'post', 'courier', 'by_hand', 'other'];
 
-    private const NUMBER_LABELS = ['incoming' => 'IN', 'outgoing' => 'OUT'];
+    /**
+     * While the running number may still be changed by hand.
+     */
+    public const RENUMBER_STATUSES = ['incoming' => self::EDITABLE_STATUSES, 'outgoing' => ['approved']];
 
     protected $table         = 'letters';
     protected $returnType    = 'array';
     protected $useTimestamps = true;
     protected $allowedFields = [
-        'department_id', 'direction', 'registration_no', 'reference_no', 'letter_date', 'received_date',
+        'department_id', 'direction', 'registration_no', 'running_no', 'number_base', 'number_year', 'reference_no', 'letter_date', 'received_date',
         'sender_name', 'subject', 'category', 'priority', 'confidentiality', 'status', 'created_by',
         'replaces_letter_id',
     ];
@@ -213,7 +216,7 @@ class LetterModel extends Model
     }
 
     /**
-     * This year's cancelled numbers that no other letter has taken over. The subject is left
+     * Cancelled numbers of the current series that no other letter has taken over. The subject is left
      * out when the user may not see the cancelled letter.
      *
      * @param array<string, mixed> $user
@@ -226,7 +229,7 @@ class LetterModel extends Model
             ->join('letters AS newer', 'newer.replaces_letter_id = letters.id', 'left')
             ->where(['letters.department_id' => (int) $user['department_id'], 'letters.direction' => $direction, 'letters.status' => 'cancelled'])
             ->where('newer.id', null)
-            ->like('letters.registration_no', '/' . self::NUMBER_LABELS[$direction] . '/' . date('Y') . '/')
+            ->whereIn('letters.number_year', [0, (int) date('Y')])
             ->orderBy('letters.registration_no')
             ->findAll();
 
@@ -367,11 +370,10 @@ class LetterModel extends Model
         $this->db->transException(true)->transBegin();
 
         try {
-            $registrationNo = $this->takeNumber($user, 'incoming', $reuseId);
-            $id             = $this->insert($fields + [
+            $number = $this->takeNumber($user, 'incoming', $reuseId);
+            $id     = $this->insert($fields + $number + [
                 'department_id'   => (int) $user['department_id'],
                 'direction'       => 'incoming',
-                'registration_no' => $registrationNo,
                 'status'          => 'new',
                 'replaces_letter_id' => $reuseId,
                 'created_by'      => (int) $user['id'],
@@ -395,7 +397,7 @@ class LetterModel extends Model
             throw $e;
         }
 
-        return ['id' => (int) $id, 'registration_no' => $registrationNo];
+        return ['id' => (int) $id, 'registration_no' => $number['registration_no']];
     }
 
     /**
@@ -403,51 +405,38 @@ class LetterModel extends Model
      *
      * @param array<string, mixed> $user
      * @param int|null             $reuseId Cancelled letter whose number is used again
+     *
+     * @return array{registration_no: string, running_no: int, number_base: string, number_year: int} Columns of the letter
      */
-    public function takeNumber(array $user, string $direction, ?int $reuseId): string
+    public function takeNumber(array $user, string $direction, ?int $reuseId): array
     {
-        return $reuseId === null
-            ? $this->nextRegistrationNo($user, $direction)
-            : $this->takeCancelledNo($reuseId, $user, $direction);
+        if ($reuseId !== null) {
+            return $this->takeCancelledNo($reuseId, $user, $direction);
+        }
+
+        $number = service('letterNumbers')->next((int) $user['department_id'], $direction);
+
+        return ['registration_no' => $number['text'], 'running_no' => $number['number'], 'number_base' => $number['base'], 'number_year' => $number['year']];
     }
 
     /**
      * Locks the cancelled letter first, so two admins cannot take the same number.
      *
      * @param array<string, mixed> $user
+     *
+     * @return array{registration_no: string, running_no: int, number_base: string, number_year: int}
      */
-    private function takeCancelledNo(int $cancelledId, array $user, string $direction): string
+    private function takeCancelledNo(int $cancelledId, array $user, string $direction): array
     {
-        $this->db->query('SELECT id FROM letters WHERE id = ? FOR UPDATE', [$cancelledId]);
+        $letter = $this->db->query('SELECT registration_no, running_no, number_base, number_year FROM letters WHERE id = ? FOR UPDATE', [$cancelledId])->getRowArray();
 
         foreach ($this->reusableNumbers($user, $direction) as $number) {
             if ($number['id'] === $cancelledId) {
-                return $number['registration_no'];
+                return $letter;
             }
         }
 
         throw new LetterConflict('App.letters.numberTaken');
-    }
-
-    /**
-     * Must run inside a transaction: the row stays locked until commit, so two letters
-     * registered at the same moment cannot get the same number.
-     *
-     * @param array<string, mixed> $user
-     */
-    private function nextRegistrationNo(array $user, string $direction): string
-    {
-        $key = ['department_id' => (int) $user['department_id'], 'direction' => $direction, 'year' => (int) date('Y')];
-
-        $this->db->query(
-            'INSERT INTO number_sequences (department_id, direction, year, last_number) VALUES (?, ?, ?, 1)
-             ON DUPLICATE KEY UPDATE last_number = last_number + 1',
-            array_values($key),
-        );
-        $number     = $this->db->table('number_sequences')->where($key)->get()->getRowArray()['last_number'];
-        $department = $this->db->table('departments')->where('id', $key['department_id'])->get()->getRowArray();
-
-        return sprintf('%s/%s/%d/%04d', $department['code'], self::NUMBER_LABELS[$direction], $key['year'], $number);
     }
 
     /**

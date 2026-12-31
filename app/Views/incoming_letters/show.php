@@ -43,6 +43,7 @@
         <?php endif ?>
     </dl>
     <?= $this->include('incoming_letters/admin_actions') ?>
+    <?php if ($canRenumber): ?><?= $this->include('letters/number_form') ?><?php endif ?>
 </section>
 <?= $this->include('incoming_letters/review') ?>
 <?= $this->include('letters/attachments') ?>

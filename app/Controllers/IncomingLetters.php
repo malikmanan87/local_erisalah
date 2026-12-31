@@ -8,6 +8,7 @@ use App\Libraries\LetterFiles;
 use App\Models\AssignmentUpdateModel;
 use App\Models\AttachmentModel;
 use App\Models\AuditLogModel;
+use App\Models\DepartmentSettingModel;
 use App\Models\LetterAssignmentModel;
 use App\Models\LetterHistoryModel;
 use App\Models\LetterModel;
@@ -227,7 +228,9 @@ class IncomingLetters extends BaseController
             'replacedBy'  => $newer === null ? null : model(LetterModel::class)->findIncoming((int) $newer['id'], $user),
             'replaces'    => $letter['replaces_letter_id'] === null ? null : model(LetterModel::class)->findIncoming((int) $letter['replaces_letter_id'], $user),
             'canEdit'     => $current->is(Role::DepartmentAdmin) && in_array($letter['status'], LetterModel::EDITABLE_STATUSES, true),
+            'canRenumber' => $current->is(Role::DepartmentAdmin) && $letter['number_base'] !== null && in_array($letter['status'], LetterModel::RENUMBER_STATUSES['incoming'], true),
             'canReview'   => $canReview,
+            'dueDate'     => $canReview ? date('Y-m-d', strtotime('+' . model(DepartmentSettingModel::class)->forDepartment((int) $user['department_id'])['due_days'] . ' days')) : '',
             'canRecall'   => $current->is(Role::DepartmentHead) && $letter['status'] === 'distributed',
             'canReopen'   => $current->is(Role::DepartmentHead) && in_array($letter['status'], LetterModel::REOPENABLE_STATUSES, true),
             'officers'    => $canReview ? model(UserModel::class)
