@@ -402,6 +402,7 @@ return [
         'total'           => 'Jumlah',
     ],
     'acting' => [
+        'managedBySuperAdmin' => 'Pemangku Ketua: diurus oleh Super Admin',
         'title'         => 'Pemangku Ketua',
         'role'          => 'Pemangku Ketua',
         'appoint'       => 'Lantik pemangku Ketua',
@@ -602,6 +603,7 @@ return [
         'ownDeactivate'     => 'Anda tidak boleh menyahaktifkan akaun sendiri.',
     ],
     'errors' => [
+        'expired'        => 'Borang tidak dihantar: ia dibuka terlalu lama, atau failnya terlalu besar. Sila cuba lagi.',
         'forbiddenTitle' => 'Akses Ditolak',
         'forbidden'      => 'Akaun anda tidak mempunyai kebenaran untuk membuka halaman ini.',
         'toDashboard'    => 'Pergi ke papan pemuka',

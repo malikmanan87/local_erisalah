@@ -78,7 +78,6 @@ abstract class FeatureTestCase extends CIUnitTestCase
     protected function submit(string $path, array $data = []): TestResponse
     {
         $security = service('security');
-        $_COOKIE[config('Security')->cookieName] = $security->getHash();
 
         return $this->post($path, $data + [csrf_token() => $security->getHash()]);
     }

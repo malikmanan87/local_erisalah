@@ -61,6 +61,9 @@ class LetterReviews extends BaseController
 
     public function transfer(string $id): RedirectResponse
     {
+        // Before the messages below say anything about its due dates.
+        model(LetterModel::class)->findIncoming((int) $id, service('currentUser')->get()) ?? throw PageNotFoundException::forPageNotFound();
+
         $assignment = (int) $this->postText('assignment_id');
         $officer    = (int) $this->postText('transfer_officer');
         $dueDate    = $this->postText('transfer_due_date');

@@ -72,8 +72,8 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [ ] E-mel peringatan
 
 ## Fasa 6: Ujian dan pelancaran
-- [ ] Uji semua fungsi dan peranan
-- [ ] Semak senarai [keselamatan 2.6](../README.md#26-keselamatan)
+- [x] Uji setiap halaman dan tindakan bagi semua peranan, dan semakan keselamatan (RBM-046)
+- [ ] Lengkapkan senarai semak deploy di Live dalam [keselamatan 2.6](../README.md#26-keselamatan)
 - [ ] Jadualkan sandaran harian dan semakan mingguan di Live, dan salin ke komputer lain
 - [ ] Tetapkan alamat web Live yang muktamad sebelum label QR sebenar dicetak
 - [ ] Terima arahan rasmi rclone daripada pemilik sistem

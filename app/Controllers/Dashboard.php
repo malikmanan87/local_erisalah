@@ -19,7 +19,7 @@ class Dashboard extends BaseController
         $months = (int) $today->format('n');
         $totals = $model->statusTotals($user, $today->format('Y-m-01'), $today->format('Y-m-t'));
         $isOfficer = service('currentUser')->is(Role::Officer);
-        $tasks     = service('currentUser')->is(Role::Officer, Role::Viewer) ? model(LetterAssignmentModel::class)->openFor((int) $user['id'], 3) : [];
+        $tasks     = service('currentUser')->is(Role::Officer, Role::Viewer) ? model(LetterAssignmentModel::class)->openFor($user, 3) : [];
         $acting    = $user['department_id'] === null ? null : model(ActingHeadModel::class)->current((int) $user['department_id']);
         // Someone who acts as head has the whole department to look after.
         $showTasks = ! service('currentUser')->isActing() && ($isOfficer || $tasks !== []);

@@ -42,7 +42,7 @@
                         <?php $isSelf = (int) $user['id'] === service('currentUser')->id(); ?>
                         <tr>
                             <td><?= esc($user['name']) ?><small class="sub"><?= esc($user['username']) ?></small></td>
-                            <td><?= lang('App.roles.' . $user['role']) ?></td>
+                            <td><?= lang('App.roles.' . $user['role']) ?><?php if ($user['acts_as_head']): ?><small class="sub"><?= lang('App.acting.managedBySuperAdmin') ?></small><?php endif ?></td>
                             <?php if ($showDepartment): ?><td><?= esc($user['department_code'] ?? '-') ?></td><?php endif ?>
                             <td><?= $user['last_login_at'] ? esc(format_date($user['last_login_at'])) : lang('App.users.never') ?></td>
                             <td><?= view('partials/active_badge', ['active' => (bool) $user['is_active']]) ?></td>

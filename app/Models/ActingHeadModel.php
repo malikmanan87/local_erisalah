@@ -29,6 +29,19 @@ class ActingHeadModel extends Model
     }
 
     /**
+     * Everyone who acts as head now or will do so later.
+     *
+     * @return list<int> User ids
+     */
+    public function appointedIds(int $departmentId): array
+    {
+        return array_map(intval(...), array_column(
+            $this->select('user_id')->where(['department_id' => $departmentId, 'ended_at' => null, 'ends_on >=' => date('Y-m-d')])->findAll(),
+            'user_id',
+        ));
+    }
+
+    /**
      * @return list<array<string, mixed>> Newest first, each with its "state"
      */
     public function forDepartment(int $departmentId): array

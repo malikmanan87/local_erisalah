@@ -51,6 +51,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 - Ketua Jabatan melantik seorang pegawai aktif jabatannya dengan hari pertama dan hari terakhir, maksimum satu tahun. Super Admin boleh melantik bagi mana-mana jabatan. Admin Jabatan dan pemangku tidak boleh melantik.
 - Hanya seorang boleh memangku pada satu masa. Kuasa bermula dan tamat secara automatik, dan boleh ditamatkan awal.
 - Pemangku menggunakan akaunnya sendiri dan mempunyai kuasa Ketua, termasuk surat Sulit, laporan dan notifikasi Ketua. Tugasnya sebagai pegawai kekal. Ketua masih boleh bertindak.
+- Akaun pegawai yang sedang atau akan memangku hanya boleh diurus oleh Super Admin. Admin Jabatan tidak boleh mengubahnya atau menetapkan semula kata laluannya sehingga pelantikan tamat, kerana akaun itu boleh membuka surat Sulit.
 - Pemangku tidak boleh meluluskan, memulangkan atau membatalkan kelulusan surat keluar yang disediakannya sendiri.
 - Selepas tamat, akses kepada surat Sulit kembali seperti biasa. Kuasa juga terhenti jika akaun dinyahaktifkan, bertukar peranan atau berpindah jabatan.
 - Tindakan sebagai pemangku ditanda dalam sejarah surat. Pelantikan dan penamatan direkod dalam `audit_logs`.

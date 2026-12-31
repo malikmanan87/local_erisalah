@@ -403,6 +403,7 @@ return [
         'total'           => 'Total',
     ],
     'acting' => [
+        'managedBySuperAdmin' => 'Acting head: managed by the Super Admin',
         'title'         => 'Acting Head',
         'role'          => 'Acting Head',
         'appoint'       => 'Appoint an acting head',
@@ -603,6 +604,7 @@ return [
         'ownDeactivate'     => 'You cannot deactivate your own account.',
     ],
     'errors' => [
+        'expired'        => 'The form was not sent: it was open for too long, or the file is too large. Please try again.',
         'forbiddenTitle' => 'Access Denied',
         'forbidden'      => 'Your account does not have permission to open this page.',
         'toDashboard'    => 'Go to dashboard',

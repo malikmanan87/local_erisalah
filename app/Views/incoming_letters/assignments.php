@@ -14,7 +14,7 @@
                 $open     = $assignment['status'] !== 'completed' && ! $isRemark;
                 $stuck    = $open && (! $assignment['officer_active'] || $assignment['officer_role'] !== 'officer' || $assignment['officer_department_id'] !== $letter['department_id']);
                 ?>
-                <li<?= $assignment['depth'] === 0 ? '' : ' class="passed-on" style="--depth: ' . min(3, $assignment['depth']) . '"' ?>>
+                <li<?= $assignment['depth'] === 0 ? '' : ' class="passed-on depth-' . min(3, $assignment['depth']) . '"' ?>>
                     <div class="badges"><strong><?= esc($assignment['officer_name']) ?></strong><?php if ($assignment['officer_role'] === 'viewer'): ?> <small><?= lang('App.roles.viewer') ?></small><?php endif ?> <?= $isRemark ? '<span class="badge ' . ($given ? 'badge-green' : 'badge-gray') . '">' . lang('App.letters.' . ($given ? 'remarkGiven' : ($assignment['status'] === 'completed' ? 'remarkNone' : 'remarkWaiting'))) . '</span>' : status_badge($assignment['status']) ?><?= $assignment['status'] === 'completed' ? '' : overdue_badge($assignment['due_date']) ?><?php if ($stuck): ?><span class="badge badge-red"><?= lang('App.letters.holderUnavailable') ?></span><?php endif ?></div>
                     <?php if ($assignment['depth'] === 0 && $assignment['due_date'] !== $assignments[0]['due_date']): ?>
                         <p class="caption"><?= lang('App.letters.dueDate') ?>: <?= esc(format_date($assignment['due_date'])) ?></p>

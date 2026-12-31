@@ -107,6 +107,17 @@ erisalah/
 - Had PDF ialah 20 MB. PHP di pelayan mesti ada `upload_max_filesize` sekurang-kurangnya 20M dan `post_max_size` sekurang-kurangnya 25M; semak di Live sebelum deploy.
 - Kata laluan dan kunci hanya disimpan dalam `.env`.
 - Pelayan sebenar mesti menggunakan `CI_ENVIRONMENT = production` dan HTTPS.
+- Setiap laluan baharu mesti disenaraikan bersama peranan yang dibenarkan dalam `tests/feature/AccessTest.php`. Ujian gagal jika ada laluan yang tertinggal.
+- Content Security Policy hanya membenarkan fail daripada sistem sendiri. Jangan tulis `style="..."`, `onclick="..."` atau `<script>` dalam view; gunakan `public/assets/`.
+- Token CSRF disimpan dalam sesi dan bertukar semasa log masuk, supaya borang dalam beberapa tab boleh digunakan serentak.
+
+Senarai semak sebelum deploy ke Live:
+
+- Web root ialah folder `public/`. Jika folder projek sendiri yang menjadi web root, `.htaccess` mesti berkuat kuasa (Apache dengan `AllowOverride All`). Nginx tidak membaca `.htaccess`, jadi `.env` dan PDF boleh terdedah.
+- `.env` di Live: `CI_ENVIRONMENT = production`, `app.baseURL` bermula dengan `https://` dan `app.forceGlobalSecureRequests = true`. Kuki sesi hanya dihantar melalui HTTPS apabila `app.baseURL` ialah `https://`.
+- Akaun MySQL sendiri untuk eRisalah, bukan `root`, dengan hak pada `erisalah_db` dan `erisalah_db_backup_check` sahaja.
+- Tiada akaun demo atau kata laluan `123`.
+- Cuba buka `/.env` dan `/.git/config` melalui pelayar; kedua-duanya mesti ditolak.
 
 ### 2.7 Kualiti kod
 
@@ -337,4 +348,5 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 | **RBM-042** | 2026-12-31 | Pemangku Ketua semasa Ketua Jabatan tiada | `app/Controllers/ActingHeads.php`, `app/Models/ActingHeadModel.php`, `app/Models/UserModel.php`, `app/Models/LetterModel.php`, `app/Models/LetterHistoryModel.php`, `app/Libraries`, `app/Views/acting_heads`, `app/Views`, `app/Config/Routes.php`, `app/Database/Migrations`, `app/Language`, `tests`, `docs` | Pegawai yang dilantik mendapat kuasa Ketua, termasuk surat Sulit, untuk tempoh yang ditetapkan sahaja. Migration: jadual `acting_heads` dan lajur `letter_history.acting`. Data sedia ada tidak berubah | **SELESAI (Localhost)** | `b81f6ca` |
 | **RBM-043** | 2026-12-31 | Dokumen aliran proses sistem yang melibatkan semua peranan | `docs/process-flow.md`, `docs/requirements.md`, `docs/planning.md`, `README.md` | Aliran surat masuk, surat keluar dan antara jabatan dengan gambar rajah. Super Admin hanya dalam bahagian persediaan. Dokumen sahaja, tiada perubahan kod | **SELESAI (Localhost)** | `0d5df1c` |
 | **RBM-044** | 2026-12-31 | Sandaran berkala pangkalan data dan fail | `app/Commands`, `app/Libraries/Backup.php`, `app/Config/Backup.php`, `app/Config/Services.php`, `tests/feature/BackupTest.php`, `.gitignore`, `README.md`, `docs` | Tiga arahan: `backup:create`, `backup:verify`, `backup:restore`; 30 salinan terkini disimpan. Tetapan `backup.*` ditambah dalam `.env` localhost. Tiada migration; jadual automatik dipasang di Live nanti | **SELESAI (Localhost)** | `bc6d391` |
+| **RBM-045** | 2026-12-31 | Label dengan kod QR untuk surat kertas | `app/Controllers/LetterLabels.php`, `app/Libraries/QrCode.php`, `app/Database/Migrations`, `app/Views/letters/label.php`, `composer.json`, `tests/feature/LetterLabelsTest.php`, `docs` | Label boleh dicetak daripada butiran surat; imbasan membuka surat selepas log masuk dan mengikut kebenaran. Satu migration dan pakej `bacon/bacon-qr-code` | **SELESAI (Localhost)** | `627ed72` |
 

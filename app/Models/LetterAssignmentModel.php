@@ -102,15 +102,17 @@ class LetterAssignmentModel extends Model
     }
 
     /**
-     * A person's unfinished work, nearest due date first.
+     * A person's unfinished work, nearest due date first. Letters of a department they have left are not theirs any more.
+     *
+     * @param array<string, mixed> $user
      *
      * @return list<array<string, mixed>>
      */
-    public function openFor(int $officerId, int $limit): array
+    public function openFor(array $user, int $limit): array
     {
         return $this->select('letter_assignments.status, letter_assignments.due_date, letters.id, letters.subject, letters.sender_name, letters.priority')
             ->join('letters', 'letters.id = letter_assignments.letter_id')
-            ->where('letter_assignments.officer_id', $officerId)
+            ->where(['letter_assignments.officer_id' => (int) $user['id'], 'letters.department_id' => (int) $user['department_id']])
             ->where('letter_assignments.status !=', 'completed')
             ->orderBy('letter_assignments.due_date')
             ->orderBy('letter_assignments.id')

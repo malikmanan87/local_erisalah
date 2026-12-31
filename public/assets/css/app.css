@@ -209,7 +209,10 @@ a { color: var(--blue); }
 .inline-form form .button { justify-self: start; }
 .progress { display: grid; gap: 20px; margin-top: 24px; }
 .progress .badges { align-items: center; }
-.progress .passed-on { margin-left: calc(var(--depth) * 28px); padding-left: 16px; border-left: 3px solid var(--blue-soft); }
+.progress .depth-1 { margin-left: 28px; }
+.progress .depth-2 { margin-left: 56px; }
+.progress .depth-3 { margin-left: 84px; }
+.progress .passed-on { padding-left: 16px; border-left: 3px solid var(--blue-soft); }
 .update { margin-top: 10px; padding-left: 16px; border-left: 3px solid var(--border); overflow-wrap: anywhere; }
 .update small { color: var(--text-muted); }
 .filters .choice { align-self: end; align-items: center; height: 50px; margin: 0; padding: 0; }

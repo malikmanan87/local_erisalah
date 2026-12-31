@@ -127,7 +127,8 @@ class Auth extends BaseController
     private function startSession(array $user): void
     {
         session()->regenerate(true);
-        session()->remove('locale_chosen');
+        session()->remove(['locale_chosen', 'reminded_on']);
+        service('security')->generateHash();
         session()->set(['user_id' => (int) $user['id'], 'session_key' => UserModel::sessionKey($user)]);
     }
 

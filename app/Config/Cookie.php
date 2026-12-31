@@ -104,4 +104,12 @@ class Cookie extends BaseConfig
      * @see https://tools.ietf.org/html/rfc2616#section-2.2
      */
     public bool $raw = false;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        // With HTTPS the session must never travel over an open connection.
+        $this->secure = $this->secure || str_starts_with(config(App::class)->baseURL, 'https://');
+    }
 }

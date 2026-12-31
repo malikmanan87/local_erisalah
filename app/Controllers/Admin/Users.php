@@ -4,6 +4,7 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Enums\Role;
+use App\Models\ActingHeadModel;
 use App\Models\AuditLogModel;
 use App\Models\DepartmentModel;
 use App\Models\UserModel;
@@ -13,10 +14,16 @@ use CodeIgniter\HTTP\RedirectResponse;
 /**
  * A super admin manages everyone. A department admin sees their own department, but only
  * manages the roles below: whoever controls a head's account could read every confidential letter.
+ * For the same reason an officer who acts as head, or soon will, is left to the super admin.
  */
 class Users extends BaseController
 {
     private const DEPARTMENT_ROLES = [Role::Officer, Role::Viewer];
+
+    /**
+     * @var list<int>|null
+     */
+    private ?array $actingIds = null;
 
     public function index(): string
     {
@@ -41,7 +48,7 @@ class Users extends BaseController
             'title'  => lang('App.users.title'),
             'search' => $search,
             'users'  => array_map(
-                fn (array $user): array => $user + ['can_manage' => $this->canManage($user)],
+                fn (array $user): array => $user + ['can_manage' => $this->canManage($user), 'acts_as_head' => $this->actsAsHead($user)],
                 $users->orderBy('users.name')->orderBy('users.id')->paginate(20),
             ),
             'pager'  => $users->pager,
@@ -208,7 +215,19 @@ class Users extends BaseController
     private function canManage(array $user): bool
     {
         return $this->isSuperAdmin()
-            || ((int) $user['department_id'] === $this->ownDepartmentId() && in_array(Role::from($user['role']), self::DEPARTMENT_ROLES, true));
+            || ((int) $user['department_id'] === $this->ownDepartmentId() && in_array(Role::from($user['role']), self::DEPARTMENT_ROLES, true) && ! $this->actsAsHead($user));
+    }
+
+    /**
+     * Always false for a super admin, who may manage them.
+     *
+     * @param array<string, mixed> $user
+     */
+    private function actsAsHead(array $user): bool
+    {
+        $this->actingIds ??= $this->isSuperAdmin() ? [] : model(ActingHeadModel::class)->appointedIds($this->ownDepartmentId());
+
+        return in_array((int) $user['id'], $this->actingIds, true);
     }
 
     private function toList(): RedirectResponse
