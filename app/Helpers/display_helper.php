@@ -68,6 +68,18 @@ if (! function_exists('priority_badge')) {
     }
 }
 
+if (! function_exists('overdue_badge')) {
+    /**
+     * $dueDate is null when nothing is left to do.
+     */
+    function overdue_badge(?string $dueDate): string
+    {
+        return $dueDate !== null && $dueDate < date('Y-m-d')
+            ? '<span class="badge badge-red">' . esc(lang('App.letters.overdue')) . '</span>'
+            : '';
+    }
+}
+
 if (! function_exists('chart_max')) {
     /**
      * Top of a chart axis that divides into four round steps.

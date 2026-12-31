@@ -42,22 +42,22 @@
 
     <aside class="panel" aria-label="<?= esc(lang('App.dashboard.panel'), 'attr') ?>">
         <?= $this->include('partials/calendar') ?>
-        <h2><?= lang('App.dashboard.needsAction') ?></h2>
-        <p class="caption"><?= lang($actions === [] ? 'App.dashboard.nothingToDo' : 'App.dashboard.byReceivedDate') ?></p>
+        <h2><?= lang($isOfficer ? 'App.letters.myTasks' : 'App.dashboard.needsAction') ?></h2>
+        <p class="caption"><?= lang($actions === [] ? 'App.dashboard.nothingToDo' : ($isOfficer ? 'App.dashboard.byDueDate' : 'App.dashboard.byReceivedDate')) ?></p>
         <ul class="actions">
             <?php foreach ($actions as $s): ?>
-                <?php $received = new DateTimeImmutable($s['received_date']); ?>
+                <?php $received = new DateTimeImmutable($s[$isOfficer ? 'due_date' : 'received_date']); ?>
                 <li>
                     <span class="date-box"><strong><?= $received->format('j') ?></strong><?= esc(mb_substr(month_name((int) $received->format('n')), 0, 3)) ?></span>
                     <div>
                         <a href="<?= site_url('incoming-letters/' . $s['id']) ?>"><?= esc($s['subject']) ?></a>
                         <p><?= esc($s['sender_name']) ?></p>
-                        <div class="badges"><?= status_badge($s['status']) ?><?= priority_badge($s['priority']) ?></div>
+                        <div class="badges"><?= status_badge($s['status']) ?><?= priority_badge($s['priority']) ?><?= overdue_badge($s['due_date']) ?></div>
                     </div>
                 </li>
             <?php endforeach ?>
         </ul>
-        <a class="button button-primary button-center" href="<?= site_url('incoming-letters') ?>"><?= lang('App.dashboard.allIncoming') ?></a>
+        <a class="button button-primary button-center" href="<?= site_url('incoming-letters' . ($isOfficer ? '?mine=1' : '')) ?>"><?= lang($isOfficer ? 'App.letters.allMyTasks' : 'App.dashboard.allIncoming') ?></a>
     </aside>
 
     <section class="card card-table full-row">

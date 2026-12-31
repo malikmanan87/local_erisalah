@@ -109,7 +109,9 @@ class LetterModel extends Model
 
     public function withDepartment(): static
     {
-        return $this->select('letters.*, departments.code AS department_code')
+        // The nearest due date among officers who have not finished.
+        return $this->select("letters.*, departments.code AS department_code, (SELECT MIN(open.due_date)
+                FROM letter_assignments open WHERE open.letter_id = letters.id AND open.status <> 'completed') AS due_date", false)
             ->join('departments', 'departments.id = letters.department_id');
     }
 
@@ -125,6 +127,12 @@ class LetterModel extends Model
         }
 
         return $status === '' ? $this : $this->where('letters.status', $status);
+    }
+
+    public function assignedTo(int $officerId): static
+    {
+        return $this->whereIn('letters.id', static fn (BaseBuilder $assignments) => $assignments
+            ->select('letter_id')->from('letter_assignments')->where('officer_id', $officerId));
     }
 
     /**

@@ -22,7 +22,7 @@
 <section class="card">
     <div class="card-header">
         <h2><?= esc($letter['subject']) ?></h2>
-        <div class="badges"><?php if ($letter['edited_in_review']): ?><span class="badge badge-red"><?= lang('App.letters.editedInReview') ?></span><?php endif ?><?= status_badge($letter['status']) ?><?= priority_badge($letter['priority']) ?><?= $letter['confidentiality'] === 'confidential' ? view('incoming_letters/confidential_badge') : '' ?></div>
+        <div class="badges"><?php if ($letter['edited_in_review']): ?><span class="badge badge-red"><?= lang('App.letters.editedInReview') ?></span><?php endif ?><?= status_badge($letter['status']) ?><?= priority_badge($letter['priority']) ?><?= overdue_badge($letter['due_date']) ?><?= $letter['confidentiality'] === 'confidential' ? view('incoming_letters/confidential_badge') : '' ?></div>
     </div>
     <dl class="detail-list">
         <div><dt><?= lang('App.letters.registrationNo') ?></dt><dd><?= esc($letter['registration_no']) ?></dd></div>

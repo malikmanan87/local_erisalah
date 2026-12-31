@@ -1,6 +1,6 @@
 # Pelan pembangunan eRisalah
 
-**Status semasa:** Fasa 5. Semakan dan pengagihan surat masuk siap di localhost; seterusnya tindakan pegawai.
+**Status semasa:** Fasa 5. Aliran surat masuk siap di localhost, daripada pendaftaran hingga arkib; seterusnya surat keluar.
 
 Peraturan pembangunan: [README.md](../README.md). Keperluan sistem: [requirements.md](requirements.md).
 
@@ -36,7 +36,8 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [x] Tulis migration dan seeder untuk jabatan, pengguna dan audit
 - [x] Tulis migration untuk jadual surat, lampiran dan nombor siri
 - [x] Tulis migration untuk tugasan dan sejarah surat
-- [ ] Tulis migration untuk catatan pegawai, penerima dan notifikasi
+- [x] Tulis migration untuk catatan dan dokumen pegawai
+- [ ] Tulis migration untuk penerima dan notifikasi
 
 ## Fasa 4: Log masuk dan kawalan akses
 - [x] Log masuk dan log keluar
@@ -50,7 +51,7 @@ Bina satu modul pada satu masa, mengikut [langkah membina modul](../README.md#4-
 - [x] Pendaftaran surat masuk, PDF, nombor pendaftaran dan audit
 - [x] Kemas kini, batal dan guna semula nombor surat masuk (RBM-024)
 - [x] Semakan, pemulangan dan pengagihan oleh Ketua Jabatan (RBM-024)
-- [ ] Tindakan pegawai (RBM-028)
+- [x] Tindakan pegawai, tanda lewat dan arkib (RBM-028)
 - [ ] Surat keluar, kelulusan dan had kemas kini
 - [ ] Penghantaran antara jabatan
 - [ ] Notifikasi dan peringatan

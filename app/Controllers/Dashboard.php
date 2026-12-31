@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Enums\Role;
+use App\Models\LetterAssignmentModel;
 use App\Models\LetterModel;
 use DateTimeImmutable;
 
@@ -14,12 +16,17 @@ class Dashboard extends BaseController
         $today  = new DateTimeImmutable('today');
         $months = (int) $today->format('n');
         $totals = $model->statusTotals($user, $today->format('Y-m-01'), $today->format('Y-m-t'));
-        $closed = $totals['completed'] + $totals['archived'];
+        $isOfficer = service('currentUser')->is(Role::Officer);
+        $closed    = $totals['completed'] + $totals['archived'];
 
         return view('dashboard/index', [
             'title'   => lang('App.nav.dashboard'),
             'recent'  => $model->withDepartment()->incomingFor($user)->orderBy('letters.id', 'DESC')->findAll(5),
-            'actions' => $model->needingAction($user, 3),
+            'isOfficer' => $isOfficer,
+            // An officer sees their own tasks; everyone else sees the department's open letters.
+            'actions' => $isOfficer
+                ? model(LetterAssignmentModel::class)->openFor((int) $user['id'], 3)
+                : $model->needingAction($user, 3),
             'monthly' => [
                 'incoming' => $model->monthlyIncoming($user, (int) $today->format('Y'), $months),
                 // Outgoing letters are not recorded yet.

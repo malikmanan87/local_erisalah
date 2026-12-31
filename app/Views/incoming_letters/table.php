@@ -23,7 +23,7 @@ $showDepartment = service('currentUser')->is(Role::SuperAdmin);
                     <td><?= esc($letter['sender_name']) ?></td>
                     <td class="wide"><?= esc($letter['subject']) ?></td>
                     <?php if ($showDepartment): ?><td><?= esc($letter['department_code']) ?></td><?php endif ?>
-                    <td><div class="badges"><?= status_badge($letter['status']) ?><?= priority_badge($letter['priority']) ?><?= $letter['confidentiality'] === 'confidential' ? view('incoming_letters/confidential_badge') : '' ?></div></td>
+                    <td><div class="badges"><?= status_badge($letter['status']) ?><?= priority_badge($letter['priority']) ?><?= overdue_badge($letter['due_date']) ?><?= $letter['confidentiality'] === 'confidential' ? view('incoming_letters/confidential_badge') : '' ?></div></td>
                 </tr>
             <?php endforeach ?>
         </tbody>

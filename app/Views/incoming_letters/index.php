@@ -17,8 +17,11 @@ use App\Models\LetterModel;
             <?php endforeach ?>
         </select>
     </label>
+    <?php if (service('currentUser')->is(Role::Officer)): ?>
+        <label class="choice"><input type="checkbox" name="mine" value="1" <?= $mine ? 'checked' : '' ?>> <?= lang('App.letters.myTasks') ?></label>
+    <?php endif ?>
     <button class="button button-primary" type="submit"><?= lang('App.common.filter') ?></button>
-    <?php if ($search !== '' || $status !== ''): ?>
+    <?php if ($search !== '' || $status !== '' || $mine): ?>
         <a class="quiet-link" href="<?= site_url('incoming-letters') ?>"><?= lang('App.common.clear') ?></a>
     <?php endif ?>
 </form>
@@ -31,10 +34,10 @@ use App\Models\LetterModel;
         <?php endif ?>
     </div>
     <?php if ($letters === []): ?>
-        <p class="empty"><?= lang($search === '' && $status === '' ? 'App.letters.incoming.empty' : 'App.letters.none') ?></p>
+        <p class="empty"><?= lang($search === '' && $status === '' && ! $mine ? 'App.letters.incoming.empty' : 'App.letters.none') ?></p>
     <?php else: ?>
         <?= view('incoming_letters/table', ['letters' => $letters]) ?>
-        <?= view('partials/pages', ['pager' => $pager, 'keep' => ['q', 'status']]) ?>
+        <?= view('partials/pages', ['pager' => $pager, 'keep' => ['q', 'status', 'mine']]) ?>
     <?php endif ?>
 </section>
 <?= $this->endSection() ?>

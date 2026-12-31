@@ -29,7 +29,10 @@ $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_admin'
     $routes->get('(:num)/edit', 'IncomingLetters::edit/$1');
     $routes->post('(:num)', 'IncomingLetters::update/$1');
     $routes->post('(:num)/cancel', 'IncomingLetters::cancel/$1');
+    $routes->post('(:num)/archive', 'IncomingLetters::archive/$1');
 });
+
+$routes->post('incoming-letters/(:num)/progress', 'LetterProgress::store/$1', ['filter' => ['auth', 'role:officer']]);
 
 $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_head']], static function (RouteCollection $routes): void {
     $routes->post('(:num)/return', 'LetterReviews::returnToAdmin/$1');

@@ -438,6 +438,135 @@ final class IncomingLettersTest extends FeatureTestCase
         }
     }
 
+    public function testLetterFollowsAllOfItsOfficers(): void
+    {
+        [$id, $head, $first] = $this->reviewSetup();
+        $second              = $this->user('officer', $this->department);
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$first['id'], $second['id']]);
+
+        // [officer, reports, letter becomes]
+        $steps = [
+            [$first, 'awaiting_reply', 'in_progress'], [$second, 'awaiting_reply', 'awaiting_reply'],
+            [$first, 'completed', 'awaiting_reply'], [$second, 'in_progress', 'in_progress'], [$second, 'completed', 'completed'],
+        ];
+
+        foreach ($steps as [$officer, $status, $expected]) {
+            $this->report($id, $officer, $status);
+            $this->seeInDatabase('letters', ['id' => $id, 'status' => $expected]);
+        }
+
+        $this->seeNumRecords(5, 'assignment_updates', []);
+        $this->report($id, $first, 'in_progress');
+        $this->assertSame(['conflict' => lang('App.letters.changedMeanwhile')], session('errors'));
+        $this->act($head, $id, 'recall');
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'completed']);
+    }
+
+    public function testFinishedOfficerCannotReportAgainAndOthersCannotReport(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup();
+        $second                = $this->user('officer', $this->department);
+        $colleague             = $this->user('officer', $this->department);
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$officer['id'], $second['id']]);
+        $this->report($id, $officer, 'completed');
+
+        foreach ([$officer, $colleague] as $user) {
+            $files = count($this->storedFiles());
+            $this->report($id, $user, 'in_progress', file: TestLetterFiles::upload(self::PDF));
+            $this->assertSame(['conflict' => lang('App.letters.reportClosed')], session('errors'));
+            $this->assertCount($files, $this->storedFiles());
+        }
+
+        foreach ([$head, $this->admin, $this->user('viewer', $this->department)] as $user) {
+            $this->report($id, $user, 'completed')->assertStatus(403);
+        }
+
+        $this->seeNumRecords(1, 'assignment_updates', []);
+    }
+
+    public function testInvalidReportsAreRejected(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup();
+        $this->report($id, $officer, 'completed');
+        $this->assertSame(['conflict' => lang('App.letters.changedMeanwhile')], session('errors'));
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$officer['id']]);
+
+        foreach ([['assigned', 'x', null, 'status'], ['archived', 'x', null, 'status'], ['completed', '', null, 'progress_note'], ['completed', 'x', TestLetterFiles::upload('text'), 'attachment']] as [$status, $note, $file, $field]) {
+            $this->report($id, $officer, $status, $note, $file);
+            $this->assertSame([$field], array_keys(session('errors')));
+        }
+
+        $this->seeNumRecords(0, 'assignment_updates', []);
+    }
+
+    public function testOfficerDocumentIsOnlyForThoseHandlingTheLetter(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup();
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$officer['id']]);
+        $this->report($id, $officer, 'in_progress', 'Draft reply <b>ready</b>', TestLetterFiles::upload(self::PDF . '%reply', 'reply.pdf'));
+        $file = $this->db->table('attachments')->where('original_name', 'reply.pdf')->get()->getRowArray();
+        $path = "incoming-letters/{$id}/attachments/{$file['id']}";
+
+        foreach ([$head, $this->admin, $officer] as $user) {
+            $this->assertTrue($this->opens($user, $path));
+            $this->actingAs($user)->get("incoming-letters/{$id}")->assertSee('Draft reply &lt;b&gt;ready');
+        }
+
+        foreach ([$this->user('viewer', $this->department), $this->user('officer', $this->department), $this->user('super_admin')] as $user) {
+            $this->assertFalse($this->opens($user, $path));
+            $body = $this->actingAs($user)->get("incoming-letters/{$id}")->response()->getBody();
+            $this->assertStringNotContainsString('Draft reply', $body);
+            $this->assertStringNotContainsString('reply.pdf', $body);
+        }
+    }
+
+    public function testOnlyCompletedLettersAreArchivedByTheAdmin(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup();
+        $this->act($this->admin, $id, 'archive');
+        $this->assertSame(['conflict' => lang('App.letters.changedMeanwhile')], session('errors'));
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$officer['id']]);
+        $this->report($id, $officer, 'completed');
+        $this->act($head, $id, 'archive')->assertStatus(403);
+        $this->act($this->admin, $id, 'archive');
+        $this->seeInDatabase('letters', ['id' => $id, 'status' => 'archived']);
+    }
+
+    public function testOfficerSeesOwnTasksAndOverdueMark(): void
+    {
+        [$id, $head, $officer] = $this->reviewSetup(['subject' => 'Assigned letter']);
+        $this->register(['subject' => 'Somebody else']);
+        $this->actingAs($head)->get("incoming-letters/{$id}");
+        $this->distribute($id, $head, [$officer['id']]);
+
+        $body = $this->actingAs($officer)->get('incoming-letters', ['mine' => '1'])->response()->getBody();
+        $this->assertStringContainsString('Assigned letter', $body);
+        $this->assertStringNotContainsString('Somebody else', $body);
+        $this->assertStringNotContainsString('Overdue', $body);
+
+        $this->db->table('letter_assignments')->update(['due_date' => '2026-01-02'], ['letter_id' => $id]);
+        $this->actingAs($officer)->get('/')->assertSee('Overdue');
+        $this->actingAs($head)->get('incoming-letters')->assertSee('Overdue');
+        $this->report($id, $officer, 'completed');
+        $this->actingAs($head)->get('incoming-letters')->assertDontSee('Overdue');
+        $this->actingAs($officer)->get('/')->assertSee('No letters are waiting for action.');
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function report(int $id, array $user, string $status, string $note = 'Work done', mixed $file = null): TestResponse
+    {
+        $this->files->next = $file;
+
+        return $this->act($user, $id, 'progress', ['status' => $status, 'progress_note' => $note]);
+    }
+
     /**
      * @param array<string, string> $changes
      *

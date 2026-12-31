@@ -2,10 +2,25 @@
     <section class="card follow-up">
         <h2><?= lang('App.letters.assignedTo') ?></h2>
         <dl class="detail-list">
-            <div><dt><?= lang('App.letters.officers') ?></dt><dd><?= esc(implode(', ', array_column($assignments, 'officer_name'))) ?></dd></div>
             <div><dt><?= lang('App.letters.dueDate') ?></dt><dd><?= esc(format_date($assignments[0]['due_date'])) ?></dd></div>
             <div><dt><?= lang('App.letters.instruction') ?></dt><dd><?= nl2br(esc($assignments[0]['instruction'])) ?></dd></div>
         </dl>
+        <ul class="progress">
+            <?php foreach ($assignments as $assignment): ?>
+                <li>
+                    <div class="badges"><strong><?= esc($assignment['officer_name']) ?></strong> <?= status_badge($assignment['status']) ?><?= $assignment['status'] === 'completed' ? '' : overdue_badge($assignment['due_date']) ?></div>
+                    <?php foreach ($updates[(int) $assignment['id']] ?? [] as $update): ?>
+                        <div class="update">
+                            <small><?= esc(format_date($update['created_at'])) ?> <?= esc(substr($update['created_at'], 11, 5)) ?>, <?= esc(status_label($update['status'])) ?></small>
+                            <p><?= nl2br(esc($update['note'])) ?></p>
+                            <?php if ($update['attachment_id'] !== null): ?>
+                                <a href="<?= site_url("incoming-letters/{$letter['id']}/attachments/{$update['attachment_id']}") ?>" target="_blank" rel="noopener"><?= esc($update['original_name']) ?></a>
+                            <?php endif ?>
+                        </div>
+                    <?php endforeach ?>
+                </li>
+            <?php endforeach ?>
+        </ul>
         <?php if ($canRecall): ?>
             <form class="inline-form" method="post" action="<?= site_url("incoming-letters/{$letter['id']}/recall") ?>" data-confirm="<?= esc(lang('App.letters.confirmRecall'), 'attr') ?>">
                 <?= csrf_field() ?>
@@ -13,5 +28,29 @@
                 <button class="link-button" type="submit"><?= lang('App.letters.recall') ?></button>
             </form>
         <?php endif ?>
+    </section>
+<?php endif ?>
+<?php if ($canReport): ?>
+    <section class="card follow-up">
+        <h2><?= lang('App.letters.reportProgress') ?></h2>
+        <form method="post" action="<?= site_url("incoming-letters/{$letter['id']}/progress") ?>" enctype="multipart/form-data" data-submit-once>
+            <?= csrf_field() ?>
+            <div class="field-stack">
+                <label class="short"><?= lang('App.common.status') ?> *
+                    <select name="status" required>
+                        <?php foreach (\App\Models\LetterAssignmentModel::REPORT_STATUSES as $option): ?>
+                            <option value="<?= $option ?>" <?= old('status', '', false) === $option ? 'selected' : '' ?>><?= esc(status_label($option)) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                    <small><?= lang('App.letters.completedHint') ?></small>
+                </label>
+                <label><?= lang('App.letters.notes') ?> *<textarea name="progress_note" rows="4" maxlength="2000" required><?= esc(old('progress_note', '', false)) ?></textarea></label>
+                <label><?= lang('App.letters.document') ?>
+                    <input type="file" name="attachment" accept="application/pdf,.pdf" data-max-bytes="<?= \App\Libraries\LetterFiles::MAX_BYTES ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge'), 'attr') ?>">
+                    <small><?= lang('App.letters.documentHint') ?></small>
+                </label>
+            </div>
+            <div class="form-actions"><button class="button button-primary" type="submit"><?= lang('App.common.save') ?></button></div>
+        </form>
     </section>
 <?php endif ?>

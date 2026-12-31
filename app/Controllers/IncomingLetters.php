@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Enums\Role;
 use App\Exceptions\LetterConflict;
 use App\Libraries\LetterFiles;
+use App\Models\AssignmentUpdateModel;
 use App\Models\AttachmentModel;
 use App\Models\AuditLogModel;
 use App\Models\LetterAssignmentModel;
@@ -28,7 +29,14 @@ class IncomingLetters extends BaseController
         }
 
         $model   = model(LetterModel::class);
-        $letters = $model->withDepartment()->incomingFor(service('currentUser')->get())
+        $current = service('currentUser');
+        $mine    = $current->is(Role::Officer) && $this->queryText('mine') === '1';
+
+        if ($mine) {
+            $model->assignedTo((int) $current->id());
+        }
+
+        $letters = $model->withDepartment()->incomingFor($current->get())
             ->matching($search, $status)
             ->orderBy('letters.id', 'DESC')
             ->paginate(20);
@@ -39,6 +47,7 @@ class IncomingLetters extends BaseController
             'pager'   => $model->pager,
             'search'  => $search,
             'status'  => $status,
+            'mine'    => $mine,
         ]);
     }
 
@@ -152,6 +161,20 @@ class IncomingLetters extends BaseController
         return $redirect->with('message', lang('App.letters.cancelledMessage', [$letter['registration_no']]));
     }
 
+    public function archive(string $id): RedirectResponse
+    {
+        $letter   = $this->findOrFail($id);
+        $redirect = redirect()->to(site_url('incoming-letters/' . $letter['id']));
+
+        try {
+            service('letterWorkflow')->archive((int) $letter['id'], (int) $this->postText('version'), service('currentUser')->get());
+        } catch (LetterConflict $e) {
+            return $redirect->with('errors', ['conflict' => lang($e->getMessage())]);
+        }
+
+        return $redirect->with('message', lang('App.letters.archivedMessage', [$letter['registration_no']]));
+    }
+
     public function show(string $id): string
     {
         $current = service('currentUser');
@@ -168,11 +191,13 @@ class IncomingLetters extends BaseController
         $assignments = model(LetterAssignmentModel::class)->forLetter((int) $letter['id']);
 
         // Instructions are for the people handling the letter, not for everyone who may read it.
-        if (! $isStaff && ! in_array((int) $user['id'], array_map(intval(...), array_column($assignments, 'officer_id')), true)) {
+        $own = array_values(array_filter($assignments, static fn (array $a): bool => (int) $a['officer_id'] === (int) $user['id']))[0] ?? null;
+
+        if (! $isStaff && $own === null) {
             $assignments = [];
         }
 
-        $attachments = model(AttachmentModel::class)->where('letter_id', $letter['id'])->orderBy('id', 'DESC')->findAll();
+        $attachments = model(AttachmentModel::class)->where(['letter_id' => $letter['id'], 'assignment_update_id' => null])->orderBy('id', 'DESC')->findAll();
         $newer       = model(LetterModel::class)->select('id')->where('replaces_letter_id', $letter['id'])->first();
         $canReview   = $current->is(Role::DepartmentHead) && $letter['status'] === 'under_review';
 
@@ -182,6 +207,9 @@ class IncomingLetters extends BaseController
             'attachments' => array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] === null),
             'oldFiles'    => $isStaff ? array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] !== null) : [],
             'assignments' => $assignments,
+            'updates'     => $assignments === [] ? [] : model(AssignmentUpdateModel::class)->forLetter((int) $letter['id']),
+            'canReport'   => $own !== null && $own['status'] !== 'completed' && $current->is(Role::Officer),
+            'canArchive'  => $current->is(Role::DepartmentAdmin) && $letter['status'] === 'completed',
             'history'     => $isStaff ? model(LetterHistoryModel::class)->forLetter((int) $letter['id']) : [],
             'replacedBy'  => $newer === null ? null : model(LetterModel::class)->findIncoming((int) $newer['id'], $user),
             'replaces'    => $letter['replaces_letter_id'] === null ? null : model(LetterModel::class)->findIncoming((int) $letter['replaces_letter_id'], $user),
@@ -198,8 +226,21 @@ class IncomingLetters extends BaseController
         $letter     = $this->findOrFail($id);
         $attachment = model(AttachmentModel::class)->where('letter_id', $letter['id'])->find((int) $attachmentId);
 
-        // Only staff may open a PDF that has been replaced; it may have been attached by mistake.
-        if ($attachment === null || ($attachment['replaced_at'] !== null && ! service('currentUser')->is(Role::DepartmentAdmin, Role::DepartmentHead))) {
+        // A replaced PDF may have been attached by mistake, and an officer's document is part of
+        // the handling of the letter. Neither is for everyone who may read the letter itself.
+        $isStaff = service('currentUser')->is(Role::DepartmentAdmin, Role::DepartmentHead);
+
+        if ($attachment !== null && ! $isStaff) {
+            $handles = $attachment['assignment_update_id'] !== null && model(LetterAssignmentModel::class)
+                ->where(['letter_id' => $letter['id'], 'officer_id' => service('currentUser')->id()])
+                ->countAllResults() > 0;
+
+            if ($attachment['replaced_at'] !== null || ($attachment['assignment_update_id'] !== null && ! $handles)) {
+                $attachment = null;
+            }
+        }
+
+        if ($attachment === null) {
             throw PageNotFoundException::forPageNotFound();
         }
 
@@ -214,7 +255,7 @@ class IncomingLetters extends BaseController
         model(AuditLogModel::class)->record('attachment_opened', service('currentUser')->get(), 'letter', (int) $letter['id'], ['attachment_id' => (int) $attachment['id']]);
 
         return $this->response->download($path, null)
-            ->setFileName(str_replace('/', '-', $letter['registration_no']) . '.pdf')
+            ->setFileName(str_replace('/', '-', $letter['registration_no']) . ($attachment['assignment_update_id'] === null ? '' : '-' . $attachment['id']) . '.pdf')
             ->setContentType('application/pdf', '')
             ->setHeader('X-Content-Type-Options', 'nosniff')
             ->inline();

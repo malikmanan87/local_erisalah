@@ -4,6 +4,7 @@ namespace App\Libraries;
 
 use App\Enums\Role;
 use App\Exceptions\LetterConflict;
+use App\Models\AssignmentUpdateModel;
 use App\Models\AttachmentModel;
 use App\Models\LetterAssignmentModel;
 use App\Models\LetterHistoryModel;
@@ -170,19 +171,89 @@ class LetterWorkflow
     }
 
     /**
+     * An officer reports on their own assignment. The letter follows from all of them together.
+     * Colleagues may report at the same time, so the version is not compared.
+     *
+     * @param array<string, int|string>|null $file From LetterFiles::store()
+     * @param array<string, mixed>           $user
+     */
+    public function report(int $id, string $status, string $note, ?array $file, array $user): void
+    {
+        $this->change($id, null, ['distributed', 'in_progress', 'awaiting_reply'], function (array $letter) use ($status, $note, $file, $user): array {
+            $table      = $this->db->table('letter_assignments');
+            $assignment = (clone $table)->where(['letter_id' => $letter['id'], 'officer_id' => $user['id']])->get()->getRowArray();
+
+            if ($assignment === null || $assignment['status'] === 'completed') {
+                throw new LetterConflict('App.letters.reportClosed');
+            }
+
+            $now      = date('Y-m-d H:i:s');
+            $updateId = model(AssignmentUpdateModel::class)->insert([
+                'assignment_id' => $assignment['id'], 'user_id' => $user['id'], 'status' => $status, 'note' => $note, 'created_at' => $now,
+            ]);
+
+            if ($file !== null) {
+                model(AttachmentModel::class)->insert($file + [
+                    'letter_id' => $letter['id'], 'assignment_update_id' => $updateId, 'uploaded_by' => (int) $user['id'], 'created_at' => $now,
+                ]);
+            }
+
+            (clone $table)->where('id', $assignment['id'])->update([
+                'status' => $status, 'completed_at' => $status === 'completed' ? $now : null, 'updated_at' => $now,
+            ]);
+            $this->history($letter, $user, 'progress', null, [
+                ['field' => 'assignment_status', 'old' => $assignment['status'], 'new' => $status],
+            ]);
+
+            $statuses = array_column($table->select('status')->where('letter_id', $letter['id'])->get()->getResultArray(), 'status');
+
+            return ['status' => self::letterStatus($statuses)];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    public function archive(int $id, int $version, array $user): void
+    {
+        $this->change($id, $version, ['completed'], function (array $letter) use ($user): array {
+            $this->history($letter, $user, 'archived');
+
+            return ['status' => 'archived'];
+        });
+    }
+
+    /**
+     * Completed only when every officer is done; awaiting a reply only when nobody else has work left.
+     *
+     * @param list<string> $assignments Status of each assignment, at least one no longer "assigned"
+     */
+    public static function letterStatus(array $assignments): string
+    {
+        $open = array_unique(array_diff($assignments, ['completed']));
+
+        return match (true) {
+            $open === []                              => 'completed',
+            array_values($open) === ['awaiting_reply'] => 'awaiting_reply',
+            default                                   => 'in_progress',
+        };
+    }
+
+    /**
      * Locks the letter, checks it, applies the work and raises the version, or changes nothing.
      *
+     * @param int|null                                         $version Null when the change does not depend on what the user saw
      * @param list<string>                                     $from Statuses that allow this change
      * @param callable(array<string, mixed>): ?array<string, mixed> $work Returns the columns to set, or null for no change
      */
-    private function change(int $id, int $version, array $from, callable $work): void
+    private function change(int $id, ?int $version, array $from, callable $work): void
     {
         $this->db->transException(true)->transBegin();
 
         try {
             $letter = $this->db->query('SELECT * FROM letters WHERE id = ? FOR UPDATE', [$id])->getRowArray();
 
-            if ($letter === null || (int) $letter['version'] !== $version || ! in_array($letter['status'], $from, true)) {
+            if ($letter === null || ($version !== null && (int) $letter['version'] !== $version) || ! in_array($letter['status'], $from, true)) {
                 throw new LetterConflict('App.letters.changedMeanwhile');
             }
 
@@ -190,7 +261,7 @@ class LetterWorkflow
 
             if ($columns !== null) {
                 $this->db->table('letters')->where('id', $id)->update($columns + [
-                    'version' => $version + 1, 'updated_at' => date('Y-m-d H:i:s'),
+                    'version' => (int) $letter['version'] + 1, 'updated_at' => date('Y-m-d H:i:s'),
                 ]);
             }
 
@@ -210,7 +281,7 @@ class LetterWorkflow
      */
     private function replaceFile(int $letterId, array $file, array $user): ?string
     {
-        $current = ['letter_id' => $letterId, 'replaced_at' => null];
+        $current = ['letter_id' => $letterId, 'assignment_update_id' => null, 'replaced_at' => null];
         $old     = $this->db->table('attachments')->where($current)->get()->getRowArray();
         $now     = date('Y-m-d H:i:s');
 

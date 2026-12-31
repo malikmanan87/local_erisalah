@@ -89,7 +89,16 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 - Hanya satu surat aktif boleh memegang sesuatu nombor. Pangkalan data menguatkuasakannya.
 - Surat baharu dipautkan kepada surat yang dibatalkan.
 
-### 3.3 Had kemas kini surat keluar (belum dibina)
+### 3.3 Tindakan pegawai dan arkib
+
+- Setiap pegawai melaporkan bahagiannya sendiri: In progress, Awaiting reply atau Completed. Catatan wajib; satu PDF boleh dilampirkan.
+- Status surat mengikut semua pegawai: Completed jika semuanya selesai; Awaiting reply jika semua yang belum selesai sedang menunggu jawapan; selain itu In progress.
+- Selepas memilih Completed, pegawai tidak boleh melapor lagi.
+- Catatan dan dokumen pegawai hanya dilihat oleh Admin, Ketua Jabatan dan pegawai yang ditugaskan.
+- Surat ditanda Overdue apabila tarikh akhir telah lepas dan masih ada pegawai yang belum selesai.
+- Hanya Admin Jabatan boleh mengarkibkan surat, dan hanya selepas ia Completed.
+
+### 3.4 Had kemas kini surat keluar (belum dibina)
 
 - Draft dan Returned boleh dikemas kini oleh penyedia draf atau Admin Jabatan.
 - Pending approval: penyedia boleh menarik balik kepada Draft.
@@ -163,7 +172,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 
 1. Jadual, log masuk, peranan, pengurusan jabatan dan pengguna. **Siap di localhost.**
 2. Pendaftaran surat masuk, lampiran PDF, nombor pendaftaran dan audit. **Siap di localhost.**
-3. Semakan, pengagihan dan tindakan pegawai. **Semakan dan pengagihan siap di localhost.**
+3. Semakan, pengagihan dan tindakan pegawai. **Siap di localhost.**
 4. Surat keluar dan kelulusan.
 5. Penghantaran, penerimaan dan balasan antara jabatan.
 6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat.
