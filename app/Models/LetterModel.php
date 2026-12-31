@@ -303,6 +303,24 @@ class LetterModel extends Model
         ], $rows);
     }
 
+    /**
+     * @param array<string, mixed> $letter
+     */
+    public static function hasLabel(array $letter): bool
+    {
+        return $letter['registration_no'] !== null && $letter['status'] !== 'cancelled';
+    }
+
+    /**
+     * Made when it is first needed, and never changed: it may be on paper already.
+     */
+    public function publicToken(int $id): string
+    {
+        $this->db->table('letters')->where(['id' => $id, 'public_token' => null])->update(['public_token' => bin2hex(random_bytes(10))]);
+
+        return $this->db->table('letters')->select('public_token')->where('id', $id)->get()->getRowArray()['public_token'];
+    }
+
     public function withDepartment(): static
     {
         // The nearest due date among officers who have not finished.

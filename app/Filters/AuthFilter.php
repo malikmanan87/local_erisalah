@@ -18,6 +18,11 @@ class AuthFilter implements FilterInterface
             service('currentUser')->set(null);
             session()->remove(['user_id', 'session_key']);
 
+            // A scanned label opens its letter after login.
+            if (str_starts_with(uri_string(), 'q/')) {
+                session()->set('scanned', uri_string());
+            }
+
             return redirect()->to(site_url('login'));
         }
 

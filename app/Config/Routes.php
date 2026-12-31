@@ -18,6 +18,9 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('notifications/(:num)', 'Notifications::open/$1');
     $routes->post('notifications/read', 'Notifications::readAll');
 
+    $routes->get('q/([0-9a-f]{20})', 'LetterLabels::scan/$1');
+    $routes->get('(incoming|outgoing)-letters/(:num)/label', 'LetterLabels::show/$1/$2');
+
     $routes->get('incoming-letters', 'IncomingLetters::index');
     $routes->get('incoming-letters/export', 'LetterExports::incoming');
     $routes->get('incoming-letters/(:num)', 'IncomingLetters::show/$1');

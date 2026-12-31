@@ -32,7 +32,7 @@ $version   = '<input type="hidden" name="version" value="' . (int) $letter['vers
         <div class="badges"><?= status_badge($letter['status']) ?><?= priority_badge($letter['priority']) ?><?= $letter['confidentiality'] === 'confidential' ? view('letters/confidential_badge') : '' ?></div>
     </div>
     <dl class="detail-list">
-        <div><dt><?= lang('App.letters.registrationNo') ?></dt><dd><?= esc($letter['registration_no'] ?? lang('App.letters.noNumberYet')) ?></dd></div>
+        <div><dt><?= lang('App.letters.registrationNo') ?></dt><dd><?= esc($letter['registration_no'] ?? lang('App.letters.noNumberYet')) ?><?php if (LetterModel::hasLabel($letter)): ?> <a class="sub" href="<?= site_url('outgoing-letters/' . $letter['id'] . '/label') ?>"><?= lang('App.labels.print') ?></a><?php endif ?></dd></div>
         <div><dt><?= lang('App.letters.referenceNo') ?></dt><dd><?= esc($letter['reference_no']) ?></dd></div>
         <div><dt><?= lang('App.letters.outgoing.party') ?></dt><?php foreach ($recipients as $recipient): ?><dd><?= esc($recipient['name']) ?><?php if ($recipient['delivery'] !== null): ?> <?= delivery_badge($recipient['delivery']) ?><?php endif ?><?php if ($seesReason && $recipient['reject_reason'] !== null): ?><small class="sub"><?= esc($recipient['reject_reason']) ?></small><?php endif ?></dd><?php endforeach ?></div>
         <div><dt><?= lang('App.letters.letterDate') ?></dt><dd><?= esc(format_date($letter['letter_date'])) ?></dd></div>

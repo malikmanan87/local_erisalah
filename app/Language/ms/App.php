@@ -61,6 +61,14 @@ return [
         'normal'       => 'Biasa',
         'confidential' => 'Sulit',
     ],
+    'labels' => [
+        'title'    => 'Label QR',
+        'print'    => 'Cetak label QR',
+        'back'     => 'Kembali ke surat',
+        'hint'     => 'Lekatkan pada surat kertas. Perkara dan pengirim tidak dicetak kerana sesiapa sahaja boleh membaca label.',
+        'scan'     => 'Imbas untuk buka dalam eRisalah',
+        'noAccess' => 'Kod tidak sah, atau anda tiada akses kepada surat itu.',
+    ],
     'common' => [
         'save'      => 'Simpan',
         'cancel'    => 'Batal',

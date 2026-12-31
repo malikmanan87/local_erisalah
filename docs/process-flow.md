@@ -132,6 +132,7 @@ sequenceDiagram
 | Kesilapan ditemui selepas surat keluar dihantar | Penyedia | Sediakan surat baharu. Surat yang telah dihantar tidak boleh diubah |
 | Ketua tiada | Ketua, atau Super Admin | Lantik pegawai sebagai pemangku Ketua untuk tempoh tertentu |
 | Pemangku menyediakan surat keluar sendiri | Ketua | Pemangku tidak boleh meluluskan surat sendiri, jadi surat itu menunggu Ketua |
+| Surat kertas perlu dikaitkan dengan rekod | Sesiapa yang boleh membuka surat | Cetak label QR dan lekatkan pada surat. Imbasan membuka rekod selepas log masuk |
 | Tarikh akhir hampir atau sudah lewat | Sistem | Peringatan kepada pegawai 3 hari dan 1 hari sebelumnya, dan selepas lewat. Ketua juga diberitahu tentang surat yang lewat |
 
 Surat tidak pernah dipadam.

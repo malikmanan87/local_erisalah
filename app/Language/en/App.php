@@ -62,6 +62,14 @@ return [
         'normal'       => 'Normal',
         'confidential' => 'Confidential',
     ],
+    'labels' => [
+        'title'    => 'QR Label',
+        'print'    => 'Print QR label',
+        'back'     => 'Back to letter',
+        'hint'     => 'Stick it on the paper letter. The subject and sender are left out because anyone can read the label.',
+        'scan'     => 'Scan to open in eRisalah',
+        'noAccess' => 'The code is not valid, or the letter is not open to you.',
+    ],
     'common' => [
         'save'      => 'Save',
         'cancel'    => 'Cancel',

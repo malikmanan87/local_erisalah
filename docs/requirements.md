@@ -258,6 +258,14 @@ Loceng memaparkan bilangan notifikasi yang belum dibaca. Bilangan dikemas kini a
 - Pemulihan memerlukan nama pangkalan data sebagai pengesahan, dan keadaan semasa disandarkan dahulu.
 - Arahan hanya boleh dijalankan pada pelayan, bukan melalui laman web. Cara guna: [README, bahagian Sandaran](../README.md#sandaran).
 
+### 5.5 Label QR
+
+- Setiap surat yang mempunyai nombor pendaftaran, kecuali yang dibatalkan, mempunyai label untuk dicetak dan dilekatkan pada surat kertas. Sesiapa yang boleh membuka surat boleh mencetak labelnya.
+- Label memaparkan nombor pendaftaran, kod jabatan dan tarikh sahaja. Perkara dan pengirim tidak dicetak.
+- Selepas diimbas, pengguna perlu log masuk dan terus dibawa ke surat itu. Kod tidak memberi akses tambahan; kod yang tidak sah dan surat yang tidak boleh dilihat mendapat jawapan yang sama.
+- Jika label surat keluar diimbas oleh jabatan penerima, salinan surat masuk jabatan itu dibuka. Sebelum surat diterima, Admin Jabatan penerima dibawa ke halaman penerimaan.
+- Pautan mengandungi alamat web sistem (`app.baseURL`). Label yang telah dicetak tidak berfungsi jika alamat itu ditukar.
+
 ## 6. Medan surat masuk
 
 | Medan | Lajur | Wajib |
@@ -297,7 +305,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 - Setiap jabatan mempunyai rekod surat sendiri, jadi satu surat antara jabatan menjadi satu rekod keluar dan satu rekod masuk yang dipautkan melalui `letter_recipients`.
 - Nombor dijana dalam transaksi supaya dua pendaftaran serentak tidak mendapat nombor yang sama.
 - PDF disimpan dalam `writable/uploads/` dan hanya dihantar selepas semakan kebenaran.
-- Kod QR mengandungi pautan dengan `public_token` rawak. Pautan itu tetap memerlukan log masuk.
+- Kod QR mengandungi pautan dengan `public_token` rawak, yang dijana apabila label pertama kali dibuka. Pautan itu tetap memerlukan log masuk.
 
 ## 8. Urutan pembinaan
 
@@ -309,6 +317,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat. **Siap di localhost.**
 7. Carian penuh, dashboard mengikut peranan, laporan dan eksport. **Siap di localhost.**
 8. Sandaran pangkalan data dan fail. **Siap di localhost.**
-9. Kod QR dan e-mel.
+9. Label dengan kod QR. **Siap di localhost.**
+10. E-mel peringatan.
 
 Sandaran dan e-mel peringatan memerlukan tugas berjadual (cron) di Live.

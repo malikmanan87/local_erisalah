@@ -25,7 +25,7 @@
         <div class="badges"><?php if ($letter['edited_in_review']): ?><span class="badge badge-red"><?= lang('App.letters.editedInReview') ?></span><?php endif ?><?= status_badge($letter['status']) ?><?= priority_badge($letter['priority']) ?><?= overdue_badge($letter['due_date']) ?><?= $letter['confidentiality'] === 'confidential' ? view('letters/confidential_badge') : '' ?></div>
     </div>
     <dl class="detail-list">
-        <div><dt><?= lang('App.letters.registrationNo') ?></dt><dd><?= esc($letter['registration_no']) ?></dd></div>
+        <div><dt><?= lang('App.letters.registrationNo') ?></dt><dd><?= esc($letter['registration_no']) ?><?php if (\App\Models\LetterModel::hasLabel($letter)): ?> <a class="sub" href="<?= site_url('incoming-letters/' . $letter['id'] . '/label') ?>"><?= lang('App.labels.print') ?></a><?php endif ?></dd></div>
         <div><dt><?= lang('App.letters.referenceNo') ?></dt><dd><?= esc($letter['reference_no']) ?></dd></div>
         <div><dt><?= lang('App.letters.incoming.party') ?></dt><dd><?= esc($letter['sender_name']) ?></dd></div>
         <div><dt><?= lang('App.letters.letterDate') ?></dt><dd><?= esc(format_date($letter['letter_date'])) ?></dd></div>

@@ -64,7 +64,7 @@ class Auth extends BaseController
         $this->startSession($user);
         model(AuditLogModel::class)->record('login', $user);
 
-        return redirect()->to(site_url('/'));
+        return redirect()->to(site_url(session('scanned') ?? '/'));
     }
 
     public function logout(): RedirectResponse
@@ -118,7 +118,7 @@ class Auth extends BaseController
         $this->startSession($user);
         model(AuditLogModel::class)->record('password_changed', $user, 'user', (int) $user['id']);
 
-        return redirect()->to(site_url('/'))->with('message', lang('App.auth.passwordChanged'));
+        return redirect()->to(site_url(session('scanned') ?? '/'))->with('message', lang('App.auth.passwordChanged'));
     }
 
     /**

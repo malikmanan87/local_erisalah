@@ -17,6 +17,7 @@ Sistem web yang dibina dengan CodeIgniter 4 dan MySQL. Dokumen ini ialah peratur
 | Pangkalan data (Live) | MySQL 8.0.46, Ubuntu 22.04. SQL mesti serasi dengan MySQL 8.0 |
 | Pelayan tempatan | `php spark serve`, port 8085 |
 | Pengurus pakej | Composer |
+| Kod QR | `bacon/bacon-qr-code` (melalui Composer) |
 | Antara muka | CSS dan JavaScript sendiri, tanpa pustaka luar. Gaya diilhamkan oleh demo Tixia; kod dan aset Tixia tidak digunakan |
 
 ## 2. Peraturan pembangunan

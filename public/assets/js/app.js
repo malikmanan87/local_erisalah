@@ -70,6 +70,8 @@
         show();
     }
 
+    document.querySelector('[data-print]')?.addEventListener('click', () => print());
+
     const account = document.querySelector('.account');
     document.addEventListener('click', (e) => {
         if (account?.open && !account.contains(e.target)) account.open = false;
