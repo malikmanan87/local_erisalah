@@ -1,0 +1,12 @@
+# Folder projek berada dalam web root, jadi semua permintaan dihalakan ke public/
+# supaya .env, vendor/ dan fail lain tidak boleh dibaca melalui pelayar.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

@@ -1,0 +1,283 @@
+# eRisalah
+
+Sistem web yang dibina dengan CodeIgniter 4 dan MySQL. Dokumen ini ialah peraturan rasmi pembangunan sistem. Baca dahulu sebelum menulis kod, dan kemas kini dokumen ini apabila sesuatu keputusan berubah.
+
+**Status semasa:** Fasa 1 (pemasangan). Lihat [Pelan pembangunan](#3-pelan-pembangunan).
+
+> **WAJIB:** Setiap perubahan mesti mengikut lima langkah dalam [2.8 Aliran kerja perubahan](#28-aliran-kerja-perubahan-wajib). Deploy ke Live Server tanpa kebenaran adalah dilarang.
+
+## 1. Teknologi
+
+| Perkara | Pilihan |
+|---|---|
+| Bahasa (localhost) | PHP 8.4 (`C:\erisalah-server\php`), sama seperti Live |
+| Bahasa (Live) | PHP 8.4.25, Ubuntu. Kod mesti serasi dengan PHP 8.4 |
+| Framework | CodeIgniter 4, versi 4.7 ke atas |
+| Pangkalan data | MariaDB 12.3 LTS, port 3307, pemacu `MySQLi` |
+| Pelayan tempatan | `php spark serve`, port 8085 |
+| Pengurus pakej | Composer |
+| Antara muka | Ditentukan selepas contoh template diterima |
+
+## 2. Peraturan pembangunan
+
+### 2.1 Struktur
+
+```text
+erisalah/
+├── app/
+│   ├── Config/          Konfigurasi, Routes, Filters
+│   ├── Controllers/     Terima permintaan, pulangkan respons
+│   ├── Models/          Semua akses pangkalan data
+│   ├── Database/
+│   │   ├── Migrations/  Struktur jadual
+│   │   └── Seeds/       Data awal
+│   ├── Filters/         Semakan log masuk dan peranan
+│   └── Views/
+│       ├── layouts/     Rangka utama halaman
+│       ├── partials/    Header, sidebar, footer, mesej
+│       └── <modul>/     Paparan setiap modul
+├── public/              Satu-satunya folder yang boleh dicapai pelayar
+│   └── assets/          css, js, img
+├── writable/            Log, cache, sesi, muat naik
+├── tests/
+├── .env                 Tetapan tempatan (jangan kongsi)
+└── README.md
+```
+
+- Jangan ubah folder `vendor/`. Perubahan akan hilang apabila Composer dikemas kini.
+- Controller mesti ringkas. Query diletakkan dalam Model, bukan dalam Controller atau View.
+- View hanya untuk paparan.
+
+### 2.2 Penamaan
+
+| Perkara | Format | Contoh |
+|---|---|---|
+| Controller | PascalCase | `Pengguna.php` |
+| Model | PascalCase + `Model` | `PenggunaModel.php` |
+| Method dan pemboleh ubah | camelCase | `senaraiAktif()` |
+| Fail view | snake_case | `pengguna/borang_edit.php` |
+| Jadual dan lajur | snake_case | `pengguna`, `tarikh_lahir` |
+| Kunci utama | `id` | `id` |
+| Kunci asing | `<jadual>_id` | `pengguna_id` |
+| URL | huruf kecil, sengkang | `/tukar-kata-laluan` |
+
+Nama modul, jadual dan teks paparan menggunakan Bahasa Melayu. Istilah framework kekal dalam Bahasa Inggeris (`created_at`, `index`, `store`).
+
+### 2.3 Pangkalan data
+
+- Nama pangkalan data: `erisalah`. Set aksara: `utf8mb4`, collation `utf8mb4_unicode_ci`.
+- Semua perubahan struktur dibuat melalui migration, bukan terus dalam phpMyAdmin.
+- Migration yang telah dijalankan di pelayan lain tidak boleh diubah. Cipta migration baharu.
+- Setiap jadual utama mempunyai `id`, `created_at` dan `updated_at`. Tambah `deleted_at` jika rekod perlu boleh dipulihkan.
+- Gunakan enjin InnoDB dan kunci asing bagi jadual yang berkait.
+- Gunakan Query Builder atau query binding. Jangan cantum input pengguna ke dalam SQL.
+
+### 2.4 Routes
+
+- Semua route ditakrif dalam `app/Config/Routes.php`. Auto-routing dimatikan.
+- `GET` untuk paparan sahaja. Simpan, kemas kini dan padam menggunakan `POST`, `PUT` atau `DELETE`.
+- Halaman yang memerlukan log masuk dikumpulkan dalam group yang mempunyai filter.
+
+### 2.5 Template dan paparan
+
+- Setiap halaman menggunakan layout utama melalui `extend()` dan `section()`.
+- Bahagian yang berulang diletakkan dalam `partials/`. Jangan salin kod yang sama ke banyak halaman.
+- CSS, JS dan imej disimpan dalam `public/assets/` dan dipanggil dengan `base_url()`.
+- Elakkan CSS dan JS terus dalam view.
+- Paparan mesti berfungsi pada telefon dan komputer.
+
+### 2.6 Keselamatan
+
+- Semua output data dalam view menggunakan `esc()`.
+- CSRF diaktifkan, dan setiap borang mengandungi `csrf_field()`.
+- Semua input disahkan di pelayan, walaupun sudah disahkan dengan JavaScript.
+- Kata laluan disimpan dengan `password_hash()` dan disemak dengan `password_verify()`.
+- Kebenaran pengguna disemak di pelayan. Menyembunyikan butang tidak mencukupi.
+- Muat naik disahkan dari segi jenis dan saiz, dinamakan semula, dan disimpan dalam `writable/uploads/`.
+- Kata laluan dan kunci hanya disimpan dalam `.env`.
+- Pelayan sebenar mesti menggunakan `CI_ENVIRONMENT = production` dan HTTPS.
+
+### 2.7 Kualiti kod
+
+- Ikut piawaian PSR-12.
+- Jangan gunakan ciri yang hanya ada dalam PHP 8.5, contohnya operator `|>`, `array_first()` dan `array_last()`. Live menggunakan PHP 8.4.
+- Komen menerangkan sebab, bukan mengulang apa yang kod lakukan.
+- Ralat direkod dengan `log_message()`. Jangan papar butiran ralat kepada pengguna.
+- Buang `dd()`, `var_dump()` dan kod ujian sebelum sesuatu modul dianggap siap.
+
+### 2.8 Aliran kerja perubahan (WAJIB)
+
+Localhost → Git → README → Kebenaran → Live Server
+
+**Langkah 1: Buat perubahan pada localhost dan pastikan bebas ralat**
+
+- Semua permintaan dan perubahan **WAJIB** dibuat dan diuji pada localhost eRisalah (<http://localhost:8085/>) terlebih dahulu.
+- Semak halaman yang berkaitan, konsol pelayar dan log dalam `writable/logs/`.
+- Jangan teruskan ke Langkah 2 jika masih ada ralat.
+
+**Langkah 2: Push kepada Git dan pastikan boleh revert**
+
+- Repo: <https://github.com/malikmanan87/local_erisalah.git>
+- **Dapatkan kelulusan pemilik sistem sebelum setiap push.**
+- Repo mesti kekal *private* kerana README mengandungi maklumat pelayan.
+- **Sebelum memulakan setiap perubahan**, cipta tag pemulihan `backup/pre-rbmXXX-YYYY-MM-DD` pada keadaan asal. Selepas push diluluskan, push tag itu juga dan sahkan ia wujud di GitHub sebelum deploy.
+- Satu commit untuk satu perubahan, dengan mesej yang jelas, supaya mudah dipatah balik.
+- Jika berlaku ralat, gunakan `git revert <id-commit>`. Jangan gunakan `git push --force`.
+- Jangan commit `.env`, `vendor/`, atau kandungan log, cache, sesi dan muat naik dalam `writable/`.
+
+**Langkah 3: Kemas kini setiap permintaan/perubahan dalam README.md**
+
+- Rakam setiap permintaan atau perubahan dalam [6. Log perubahan](#6-log-perubahan) mengikut format **RBM-XXX**.
+- Catat ID (RBM-XXX), modul terlibat, ringkasan impak dan nombor commit Git yang terhasil.
+- ID bermula dari RBM-001, mengikut turutan, dan tidak boleh diguna semula. Penomboran ini berasingan daripada projek lain.
+- Commit kod dahulu dengan ID dalam mesej, contohnya `RBM-XXX: Tambah halaman log masuk`. Kemudian catat nombor commit itu dalam log.
+- Commit dan push fail dokumentasi ke GitHub, selepas mendapat kelulusan push (Langkah 2).
+
+**Langkah 4: Dapatkan kebenaran untuk deploy**
+
+- Sasaran: pelayan `10.0.20.105`, folder `/var/www/html/erisalah`, menggunakan rclone.
+- Nyatakan perubahan dan fail yang terlibat, kemudian tanya: "Adakah anda membenarkan deploy ke Live Server? (YA/TIDAK)"
+- **Langkah 4 dan Langkah 5 tidak boleh digabungkan.** Berhenti selepas bertanya dan tunggu jawapan **YA**. Ini terpakai kepada semua perubahan, termasuk pembetulan kecil dan hotfix.
+- Kebenaran hanya sah untuk deploy yang ditanya. Deploy seterusnya memerlukan kebenaran baharu.
+
+**Langkah 5: Deploy hanya selepas kebenaran diberikan**
+
+- Hanya jika jawapan ialah **YA**, arahan rasmi `rclone copy` dipaparkan dan dijalankan ke Live Server.
+- Jika jawapan bukan **YA**, jangan jalankan sebarang arahan ke Live Server.
+- Jalankan `rclone copy` **sekali sahaja**. Jangan jalankan `rclone check`, dry-run atau bandingan dengan Live sebelum atau selepas deploy, supaya sambungan SSH tidak disekat oleh pelayan. Nilai kejayaan deploy daripada output `rclone copy` itu sendiri.
+- Selepas deploy, semak sistem di Live Server melalui pelayar dan rekod hasilnya dalam log perubahan.
+
+**Jika berlaku ralat di Live selepas deploy**
+
+1. Pemilik sistem meminta revert.
+2. Kenal pasti commit yang menyebabkan ralat, kemudian `git revert` di localhost kepada keadaan sebelum perubahan itu.
+3. Uji di localhost, kemudian deploy versi yang telah di-revert supaya Live pulih.
+4. Baiki dan guna semula perubahan itu di localhost sahaja, sehingga bebas ralat.
+5. Deploy semula ke Live mengikut Langkah 2 hingga 5.
+
+- Tandakan setiap versi yang di-deploy dengan tag Git, contohnya `live-2027-01-15-1`, supaya keadaan sebelumnya mudah dikenal pasti.
+- Push dan deploy semasa revert juga memerlukan kelulusan.
+- `rclone copy` tidak memadam fail. Fail baharu daripada versi yang bermasalah perlu disenaraikan dan dibuang secara berasingan, dengan kelulusan.
+- `git revert` tidak memulihkan pangkalan data. Buat sandaran pangkalan data Live sebelum deploy yang mengandungi migration.
+
+> **Arahan rclone: BELUM DITETAPKAN.** Arahan rasmi akan diberikan oleh pemilik sistem selepas sistem siap di localhost. Jangan reka atau jalankan arahan rclone sebelum itu.
+
+## 3. Pelan pembangunan
+Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak dan dipersetujui.
+
+### Fasa 0: Peraturan
+- [x] Cipta `README.md`
+- [x] Semak dan sahkan peraturan
+
+### Fasa 1: Pemasangan
+- [x] Pasang PHP 8.4, MariaDB 12.3 LTS dan Composer secara berasingan daripada XAMPP
+- [x] Semak versi PHP di Live (8.4.25)
+- [ ] Semak sambungan PHP, pangkalan data dan pelayan web di Live
+- [x] Pasang CodeIgniter 4.7.7 dalam folder `erisalah`
+- [x] Cipta pangkalan data `erisalah`
+- [ ] Sediakan Git, `.gitignore` dan sambungan ke repo GitHub
+- [x] Sediakan `.env` (URL, pangkalan data, mod pembangunan)
+- [x] Pastikan halaman utama dan sambungan pangkalan data berfungsi
+
+### Fasa 2: Template
+- [ ] Terima contoh template
+- [ ] Kenal pasti warna, fon, susun atur dan komponen
+- [ ] Bina layout utama dan partials
+- [ ] Bina halaman contoh: utama, senarai, borang
+- [ ] Semak pada telefon dan komputer
+
+### Fasa 3: Keperluan dan reka bentuk data
+- [ ] Senaraikan modul dan peranan pengguna
+- [ ] Reka jadual dan hubungan
+- [ ] Tulis migration dan seeder
+
+### Fasa 4: Log masuk dan kawalan akses
+- [ ] Log masuk dan log keluar
+- [ ] Filter log masuk dan peranan
+- [ ] Pengurusan pengguna
+
+### Fasa 5: Modul utama
+- [ ] Bina satu modul pada satu masa, mengikut langkah di bahagian 4
+
+### Fasa 6: Ujian dan pelancaran
+- [ ] Uji semua fungsi dan peranan
+- [ ] Semak senarai keselamatan 2.6
+- [ ] Sediakan sandaran pangkalan data
+- [ ] Terima arahan rasmi rclone daripada pemilik sistem
+- [ ] Dapatkan kebenaran (**YA**) dan deploy ke `10.0.20.105` mengikut 2.8
+
+## 4. Langkah membina setiap modul
+
+1. Sahkan keperluan dan medan data.
+2. Tulis migration, kemudian jalankan.
+3. Bina Model bersama peraturan pengesahan.
+4. Tambah route dan filter.
+5. Bina Controller.
+6. Bina View menggunakan layout utama.
+7. Uji: data betul, data salah, dan pengguna tanpa kebenaran.
+8. Ikut aliran kerja 2.8, kemudian tandakan siap dalam pelan di atas.
+
+## 5. Persekitaran tempatan
+
+eRisalah menggunakan persekitaran sendiri dalam `C:\erisalah-server`. Ia berasingan daripada XAMPP, yang masih digunakan oleh projek lain.
+
+| Perkara | eRisalah | XAMPP |
+|---|---|---|
+| PHP | 8.4 | 8.2 |
+| Port pangkalan data | 3307 | 3306 |
+| Alamat web | <http://localhost:8085/> | <http://localhost/> |
+
+- Jangan gunakan `C:\xampp\php\php.exe` untuk projek ini.
+- PHP 8.5 disimpan dalam `C:\erisalah-server\php-8.5` sekiranya Live dinaik taraf nanti.
+- Apache XAMPP masih menggunakan PHP 8.2, jadi jangan buka sistem melalui `http://localhost/erisalah/`.
+
+### Mula dan henti
+
+- Mula: `C:\erisalah-server\mula.bat`
+- Henti: tekan `Ctrl+C`, kemudian jalankan `C:\erisalah-server\henti.bat`
+
+### Tetapan `.env`
+
+Salin `env` kepada `.env`, kemudian isi:
+
+```ini
+CI_ENVIRONMENT = development
+app.baseURL = 'http://localhost:8085/'
+
+database.default.hostname = 127.0.0.1
+database.default.database = erisalah
+database.default.username = root
+database.default.password =
+database.default.DBDriver = MySQLi
+database.default.port = 3307
+```
+
+Akaun `root` tanpa kata laluan hanya untuk komputer tempatan. MariaDB ini hanya menerima sambungan dari komputer yang sama.
+
+### Arahan
+
+Jalankan dalam folder projek:
+
+```powershell
+$env:Path = "C:\erisalah-server\php;$env:Path"
+php C:\erisalah-server\composer\composer.phar install
+php spark migrate
+```
+
+## 6. Log perubahan
+
+Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)**, **LIVE** atau **REVERT**.
+
+| No. RBM | Tarikh | Permintaan / perubahan | Modul / fail terlibat | Ringkasan impak | Status | No. commit Git |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **RBM-001** | 2026-12-31 | Cipta README sebagai peraturan pembangunan | `README.md` | Peraturan, pelan dan langkah pembangunan ditetapkan | **SELESAI (Localhost)** | Belum commit |
+| **RBM-002** | 2026-12-31 | Pasang PHP 8.5, MariaDB 12.3 dan Composer berasingan daripada XAMPP | `C:\erisalah-server` (luar Git) | eRisalah ada persekitaran sendiri; projek lain tidak terjejas | **SELESAI (Localhost)** | Tiada (luar Git) |
+| **RBM-003** | 2026-12-31 | Tambah aliran kerja wajib lima langkah | `README.md` | Setiap perubahan melalui localhost, Git, README, kebenaran dan deploy | **SELESAI (Localhost)** | Belum commit |
+| **RBM-004** | 2026-12-31 | Push memerlukan kelulusan dan repo kekal private | `README.md` | Tiada push tanpa kelulusan pemilik sistem | **SELESAI (Localhost)** | Belum commit |
+| **RBM-005** | 2026-12-31 | Pasang dan konfigurasi CodeIgniter 4.7.7 | `app/Config/App.php`, `Database.php`, `Filters.php`, `.env` (luar Git) | Rangka sistem berfungsi; CSRF aktif; zon masa Kuala Lumpur | **SELESAI (Localhost)** | Belum commit |
+| **RBM-006** | 2026-12-31 | Sekat capaian fail sensitif melalui pelayar | `.htaccess` | `.env`, `vendor/` dan `.git/` tidak boleh dibaca melalui Apache | **SELESAI (Localhost)** | Belum commit |
+| **RBM-007** | 2026-12-31 | Tambah cara kerja revert jika berlaku ralat di Live | `README.md` | Live boleh dipulihkan kepada keadaan sebelum ralat | **SELESAI (Localhost)** | Belum commit |
+| **RBM-008** | 2026-12-31 | Kunci pakej Composer kepada PHP 8.4.25 | `composer.json`, `composer.lock` | Pakej yang dipasang serasi dengan Live | **SELESAI (Localhost)** | Belum commit |
+| **RBM-009** | 2026-12-31 | Tukar PHP localhost daripada 8.5 kepada 8.4 | `C:\erisalah-server\php` (luar Git), `README.md` | Ujian localhost menggunakan siri PHP yang sama dengan Live | **SELESAI (Localhost)** | Belum commit |
+| **RBM-010** | 2026-12-31 | Guna format RBM-XXX untuk log perubahan | `README.md` | Setiap perubahan boleh dijejak melalui ID dan nombor commit | **SELESAI (Localhost)** | Belum commit |
+| **RBM-011** | 2026-12-31 | Guna tiga peraturan IDAM: tag pemulihan, pemisahan Langkah 4 dan 5, `rclone copy` sekali sahaja | `README.md` | Revert lebih mudah; tiada deploy tanpa YA; risiko SSH disekat berkurang | **SELESAI (Localhost)** | Belum commit |
