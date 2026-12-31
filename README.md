@@ -2,7 +2,7 @@
 
 Sistem web yang dibina dengan CodeIgniter 4 dan MySQL. Dokumen ini ialah peraturan rasmi pembangunan sistem. Baca dahulu sebelum menulis kod, dan kemas kini dokumen ini apabila sesuatu keputusan berubah.
 
-**Dokumen:** [Keperluan sistem](docs/requirements.md) | [Pelan pembangunan dan status semasa](docs/planning.md)
+**Dokumen:** [Keperluan sistem](docs/requirements.md) | [Aliran proses mengikut peranan](docs/process-flow.md) | [Pelan pembangunan dan status semasa](docs/planning.md)
 
 > **WAJIB:** Setiap perubahan mesti mengikut lima langkah dalam [2.8 Aliran kerja perubahan](#28-aliran-kerja-perubahan-wajib). Deploy ke Live Server tanpa kebenaran adalah dilarang.
 
@@ -41,7 +41,7 @@ erisalah/
 │   └── assets/          css, js, img
 ├── writable/            Log, cache, sesi, muat naik
 ├── tests/
-├── docs/                requirements.md dan planning.md
+├── docs/                requirements.md, process-flow.md dan planning.md
 ├── .env                 Tetapan tempatan (jangan kongsi)
 └── README.md
 ```

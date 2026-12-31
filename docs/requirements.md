@@ -1,5 +1,7 @@
 # Keperluan dan reka bentuk eRisalah
 
+Ringkasan aliran mengikut peranan, dengan gambar rajah: [process-flow.md](process-flow.md). Kemas kini kedua-duanya apabila aliran berubah.
+
 **Status:** cadangan, menunggu pengesahan pemilik sistem. Bahagian yang ditanda *(cadangan)* belum disahkan.
 
 Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-12-31.
