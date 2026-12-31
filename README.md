@@ -13,7 +13,7 @@ Sistem web yang dibina dengan CodeIgniter 4 dan MySQL. Dokumen ini ialah peratur
 | Bahasa (localhost) | PHP 8.4 (`C:\erisalah-server\php`), sama seperti Live |
 | Bahasa (Live) | PHP 8.4.25, Ubuntu. Kod mesti serasi dengan PHP 8.4 |
 | Framework | CodeIgniter 4, versi 4.7 ke atas |
-| Pangkalan data (localhost) | MariaDB 12.3 LTS, port 3307, pemacu `MySQLi` |
+| Pangkalan data (localhost) | MySQL 8.0.46, port 3307, pemacu `MySQLi`, sama seperti Live |
 | Pangkalan data (Live) | MySQL 8.0.46, Ubuntu 22.04. SQL mesti serasi dengan MySQL 8.0 |
 | Pelayan tempatan | `php spark serve`, port 8085 |
 | Pengurus pakej | Composer |
@@ -72,7 +72,7 @@ Nama modul, jadual dan teks paparan menggunakan Bahasa Melayu. Istilah framework
 - Setiap jadual utama mempunyai `id`, `created_at` dan `updated_at`. Tambah `deleted_at` jika rekod perlu boleh dipulihkan.
 - Gunakan enjin InnoDB dan kunci asing bagi jadual yang berkait.
 - Jangan gunakan ciri khusus MariaDB, contohnya `INSERT ... RETURNING`, `CREATE SEQUENCE`, jenis lajur `UUID` atau collation `uca1400`. Live menggunakan MySQL 8.0.
-- Pindahkan struktur ke Live melalui migration, bukan fail dump daripada MariaDB.
+- Pindahkan struktur ke Live melalui migration, bukan fail dump.
 - Gunakan Query Builder atau query binding. Jangan cantum input pengguna ke dalam SQL.
 
 ### 2.4 Routes
@@ -173,7 +173,7 @@ Fasa dibuat mengikut urutan. Fasa seterusnya bermula selepas fasa semasa disemak
 - [x] Semak dan sahkan peraturan
 
 ### Fasa 1: Pemasangan
-- [x] Pasang PHP 8.4, MariaDB 12.3 LTS dan Composer secara berasingan daripada XAMPP
+- [x] Pasang PHP 8.4, MySQL 8.0.46 dan Composer secara berasingan daripada XAMPP
 - [x] Semak versi PHP di Live (8.4.25)
 - [x] Semak versi pangkalan data di Live (MySQL 8.0.46)
 - [ ] Semak sambungan PHP dan pelayan web di Live
@@ -233,6 +233,7 @@ eRisalah menggunakan persekitaran sendiri dalam `C:\erisalah-server`. Ia berasin
 
 - Jangan gunakan `C:\xampp\php\php.exe` untuk projek ini.
 - PHP 8.5 disimpan dalam `C:\erisalah-server\php-8.5` sekiranya Live dinaik taraf nanti.
+- MariaDB 12.3 dalam `C:\erisalah-server\mariadb` tidak lagi digunakan.
 - Apache XAMPP masih menggunakan PHP 8.2, jadi jangan buka sistem melalui `http://localhost/erisalah/`.
 
 ### Mula dan henti
@@ -256,7 +257,7 @@ database.default.DBDriver = MySQLi
 database.default.port = 3307
 ```
 
-Akaun `root` tanpa kata laluan hanya untuk komputer tempatan. MariaDB ini hanya menerima sambungan dari komputer yang sama.
+Akaun `root` tanpa kata laluan hanya untuk komputer tempatan. MySQL ini hanya menerima sambungan dari komputer yang sama.
 
 ### Arahan
 
@@ -286,3 +287,4 @@ Rekod baharu ditambah di bawah. Status: **DALAM PROSES**, **SELESAI (Localhost)*
 | **RBM-010** | 2026-12-31 | Guna format RBM-XXX untuk log perubahan | `README.md` | Setiap perubahan boleh dijejak melalui ID dan nombor commit | **SELESAI (Localhost)** | `ede3528` |
 | **RBM-011** | 2026-12-31 | Guna tiga peraturan IDAM: tag pemulihan, pemisahan Langkah 4 dan 5, `rclone copy` sekali sahaja | `README.md` | Revert lebih mudah; tiada deploy tanpa YA; risiko SSH disekat berkurang | **SELESAI (Localhost)** | `ede3528` |
 | **RBM-012** | 2026-12-31 | Rekod versi pangkalan data Live dan peraturan keserasian SQL | `README.md` | SQL yang ditulis di localhost mesti boleh berjalan pada MySQL 8.0 | **SELESAI (Localhost)** | `a0f1f6f` |
+| **RBM-013** | 2026-12-31 | Tukar pangkalan data localhost daripada MariaDB 12.3 kepada MySQL 8.0.46 | `C:\erisalah-server\mysql`, `mula.bat`, `henti.bat` (luar Git), `README.md` | SQL diuji pada versi yang sama dengan Live; tiada data terlibat | **SELESAI (Localhost)** | Belum commit |
