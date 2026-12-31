@@ -24,7 +24,7 @@ $confidentialities = ($letter['confidentiality'] ?? '') === 'confidential' ? ['c
     <?= csrf_field() ?>
     <?php if ($letter !== null): ?><input type="hidden" name="version" value="<?= (int) $letter['version'] ?>"><?php endif ?>
     <h2><?= lang('App.letters.information') ?></h2>
-    <p class="caption"><?= lang('App.common.required') ?> <?= $letter === null ? lang('App.letters.numberNote') : '' ?></p>
+    <p class="caption"><?= lang('App.common.required') ?> <?= $letter === null ? lang('App.letters.numberNote') : ($locked === '' ? '' : lang('App.letters.lockedBySender')) ?></p>
     <div class="field-grid">
         <?php if ($letter !== null): ?>
             <p class="full"><?= lang('App.letters.registrationNo') ?>: <strong><?= esc($letter['registration_no']) ?></strong></p>
@@ -39,11 +39,11 @@ $confidentialities = ($letter['confidentiality'] ?? '') === 'confidential' ? ['c
                 <small><?= lang('App.letters.reuseHint') ?></small>
             </label>
         <?php endif ?>
-        <label><?= lang('App.letters.referenceNo') ?> *<input type="text" name="reference_no" value="<?= $value('reference_no') ?>" maxlength="100" required></label>
-        <label><?= lang('App.letters.incoming.party') ?> *<input type="text" name="sender_name" value="<?= $value('sender_name') ?>" maxlength="150" required></label>
-        <label><?= lang('App.letters.letterDate') ?> *<input type="date" name="letter_date" value="<?= $value('letter_date') ?>" max="<?= date('Y-m-d') ?>" required></label>
+        <label><?= lang('App.letters.referenceNo') ?> *<input type="text" name="reference_no" value="<?= $value('reference_no') ?>" maxlength="100" required <?= $locked ?>></label>
+        <label><?= lang('App.letters.incoming.party') ?> *<input type="text" name="sender_name" value="<?= $value('sender_name') ?>" maxlength="150" required <?= $locked ?>></label>
+        <label><?= lang('App.letters.letterDate') ?> *<input type="date" name="letter_date" value="<?= $value('letter_date') ?>" <?= $locked === '' ? 'max="' . date('Y-m-d') . '"' : '' ?> required <?= $locked ?>></label>
         <label><?= lang('App.letters.incoming.partyDate') ?> *<input type="date" name="received_date" value="<?= $value('received_date', date('Y-m-d')) ?>" max="<?= date('Y-m-d') ?>" required></label>
-        <label class="full"><?= lang('App.letters.subject') ?> *<input type="text" name="subject" value="<?= $value('subject') ?>" maxlength="255" required></label>
+        <label class="full"><?= lang('App.letters.subject') ?> *<input type="text" name="subject" value="<?= $value('subject') ?>" maxlength="255" required <?= $locked ?>></label>
         <label><?= lang('App.letters.category') ?> *
             <select name="category" required>
                 <option value=""><?= lang('App.letters.selectCategory') ?></option>
@@ -55,12 +55,18 @@ $confidentialities = ($letter['confidentiality'] ?? '') === 'confidential' ? ['c
         </label>
         <label><?= lang('App.letters.confidentiality') ?> *
             <select name="confidentiality" required><?= $options('confidentiality', $confidentialities, 'confidentialities', 'normal') ?></select>
-            <small><?= lang(count($confidentialities) === 1 ? 'App.letters.onlyHeadDeclassifies' : 'App.letters.confidentialHint') ?></small>
+            <small><?= lang(match (true) {
+                count($confidentialities) > 1 => 'App.letters.confidentialHint',
+                $locked !== ''                => 'App.letters.senderClassified',
+                default                       => 'App.letters.onlyHeadDeclassifies',
+            }) ?></small>
         </label>
+        <?php if ($locked === ''): ?>
         <label><?= lang($letter === null ? 'App.letters.attachment' : 'App.letters.newAttachment') ?><?= $letter === null ? ' *' : '' ?>
             <input type="file" name="attachment" accept="application/pdf,.pdf" <?= $letter === null ? 'required' : '' ?> data-max-bytes="<?= $maxBytes ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge'), 'attr') ?>">
             <small><?= lang($letter !== null ? 'App.letters.newFileHint' : (session('errors') ? 'App.letters.fileAgain' : 'App.letters.fileHint')) ?></small>
         </label>
+        <?php endif ?>
     </div>
     <div class="form-actions">
         <button class="button button-primary" type="submit"><?= lang(($letter['status'] ?? '') === 'returned' ? 'App.letters.saveAndResubmit' : 'App.common.save') ?></button>

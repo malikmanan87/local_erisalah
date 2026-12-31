@@ -3,6 +3,7 @@
 namespace Config;
 
 use App\Libraries\CurrentUser;
+use App\Libraries\DeliveryWorkflow;
 use App\Libraries\LetterFiles;
 use App\Libraries\LetterWorkflow;
 use App\Libraries\OutgoingWorkflow;
@@ -57,5 +58,14 @@ class Services extends BaseService
         }
 
         return new OutgoingWorkflow(db_connect());
+    }
+
+    public static function deliveryWorkflow(bool $getShared = true): DeliveryWorkflow
+    {
+        if ($getShared) {
+            return static::getSharedInstance('deliveryWorkflow');
+        }
+
+        return new DeliveryWorkflow(db_connect());
     }
 }

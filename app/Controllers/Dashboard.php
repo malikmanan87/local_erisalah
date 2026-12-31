@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Enums\Role;
 use App\Models\LetterAssignmentModel;
 use App\Models\LetterModel;
+use App\Models\LetterRecipientModel;
 use DateTimeImmutable;
 
 class Dashboard extends BaseController
@@ -37,6 +38,9 @@ class Dashboard extends BaseController
                 'completed'   => $closed,
             ],
             'waiting' => $model->outgoingWaiting($user),
+            'toReceive' => service('currentUser')->is(Role::DepartmentAdmin)
+                ? model(LetterRecipientModel::class)->countPending((int) $user['department_id'])
+                : 0,
             'today' => $today,
         ]);
     }

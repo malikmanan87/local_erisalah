@@ -145,16 +145,25 @@ class OutgoingLetters extends OutgoingLetterController
     public function markSent(string $id): RedirectResponse
     {
         $letter          = $this->findManaged($id);
-        $date            = $this->postText('sent_date');
-        $method          = $this->postText('sent_method');
         [$file, $errors] = $this->optionalFile();
         $approved        = substr((string) $letter['reviewed_at'], 0, 10);
+        $recipients      = model(LetterRecipientModel::class)->forLetter((int) $letter['id']);
+        $departments     = array_filter(array_column($recipients, 'name', 'department_id'), static fn (int|string $id): bool => $id !== '', ARRAY_FILTER_USE_KEY);
+        $bySystem        = count($departments) === count($recipients);
+        // Only outside recipients need to be reached in another way.
+        $date            = $bySystem ? date('Y-m-d') : $this->postText('sent_date');
+        $method          = $bySystem ? 'system' : $this->postText('sent_method');
+        $unavailable     = $letter['status'] === 'approved' ? array_diff_key($departments, $this->departments()) : [];
+
+        if ($unavailable !== []) {
+            $errors['recipients'] = lang('App.letters.recipientNotReady', [implode(', ', $unavailable)]);
+        }
 
         if (preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $date, $d) !== 1 || ! checkdate((int) $d[2], (int) $d[3], (int) $d[1]) || $date > date('Y-m-d') || $date < $approved) {
             $errors['sent_date'] = lang('App.letters.sentDateInvalid');
         }
 
-        if (! in_array($method, LetterModel::SENT_METHODS, true)) {
+        if (! $bySystem && ! in_array($method, LetterModel::SENT_METHODS, true)) {
             $errors['sent_method'] = lang('App.letters.chooseMethod');
         }
 
@@ -202,10 +211,15 @@ class OutgoingLetters extends OutgoingLetterController
         $canApprove  = $isHead && $letter['status'] === 'pending_approval';
         $newer       = model(LetterModel::class)->select('id')->where('replaces_letter_id', $letter['id'])->first();
 
+        $recipients  = model(LetterRecipientModel::class)->forLetter((int) $letter['id']);
+
         return view('outgoing_letters/show', [
             'title'       => lang('App.letters.outgoing.details'),
             'letter'      => $letter,
-            'recipients'  => model(LetterRecipientModel::class)->forLetter((int) $letter['id']),
+            'recipients'  => $recipients,
+            'hasOutside'  => in_array(null, array_column($recipients, 'department_id'), true),
+            'hasInside'   => array_filter(array_column($recipients, 'department_id')) !== [],
+            'seesReason'  => $isHead || $manage,
             'attachments' => array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] === null),
             'oldFiles'    => $isHead || $manage ? array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] !== null) : [],
             'history'     => $isHead || $manage ? model(LetterHistoryModel::class)->forLetter((int) $letter['id']) : [],

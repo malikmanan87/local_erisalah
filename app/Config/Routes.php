@@ -23,6 +23,11 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
 });
 
 $routes->group('incoming-letters', ['filter' => ['auth', 'role:department_admin']], static function (RouteCollection $routes): void {
+    $routes->get('deliveries', 'Deliveries::index');
+    $routes->get('deliveries/(:num)', 'Deliveries::show/$1');
+    $routes->get('deliveries/(:num)/attachment', 'Deliveries::attachment/$1');
+    $routes->post('deliveries/(:num)/receive', 'Deliveries::receive/$1');
+    $routes->post('deliveries/(:num)/reject', 'Deliveries::reject/$1');
     $routes->get('create', 'IncomingLetters::create');
     $routes->post('/', 'IncomingLetters::store');
     $routes->get('(:num)/edit', 'IncomingLetters::edit/$1');

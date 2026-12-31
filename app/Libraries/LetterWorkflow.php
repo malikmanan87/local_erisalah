@@ -9,6 +9,7 @@ use App\Models\AttachmentModel;
 use App\Models\LetterAssignmentModel;
 use App\Models\LetterHistoryModel;
 use App\Models\LetterModel;
+use App\Models\LetterRecipientModel;
 
 /**
  * Every change to an incoming letter after it is registered. Controllers check who may act;
@@ -150,6 +151,11 @@ class LetterWorkflow extends LetterChanges
     public function declassify(int $id, int $version, array $user): void
     {
         $this->change($id, $version, LetterModel::EDITABLE_STATUSES, function (array $letter) use ($user): array {
+            // Only the department that sent the letter decides this.
+            if (model(LetterRecipientModel::class)->sourceOf((int) $letter['id']) !== null) {
+                throw new LetterConflict('App.letters.senderClassified');
+            }
+
             $this->history($letter, $user, 'edited', null, [
                 ['field' => 'confidentiality', 'old' => $letter['confidentiality'], 'new' => 'normal'],
             ]);

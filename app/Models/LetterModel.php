@@ -152,7 +152,8 @@ class LetterModel extends Model
     {
         return $this->withDepartment()->select("(SELECT GROUP_CONCAT(COALESCE(d.name, r.external_name) ORDER BY r.id SEPARATOR ', ')
                 FROM letter_recipients r LEFT JOIN departments d ON d.id = r.department_id
-                WHERE r.letter_id = letters.id) AS recipients", false);
+                WHERE r.letter_id = letters.id) AS recipients,
+                EXISTS (SELECT 1 FROM letter_recipients j WHERE j.letter_id = letters.id AND j.status = 'rejected') AS has_rejection", false);
     }
 
     /**
@@ -180,7 +181,22 @@ class LetterModel extends Model
 
         $rows = $this->outgoingFor($user)->select('letters.status AS status, COUNT(*) AS total', false);
 
-        return array_filter(array_combine($statuses, $this->countBy($rows, 'status', $statuses)));
+        $waiting = array_combine($statuses, $this->countBy($rows, 'status', $statuses));
+
+        // A rejected letter stays on the list until it is archived.
+        if ($user['role'] !== Role::DepartmentHead->value) {
+            if ($user['role'] === Role::Officer->value) {
+                $this->where('letters.created_by', (int) $user['id']);
+            }
+
+            $waiting['sent'] = $this->outgoingFor($user)
+                ->where('letters.status', 'sent')
+                ->whereIn('letters.id', static fn (BaseBuilder $rejected) => $rejected
+                    ->select('letter_id')->from('letter_recipients')->where('status', 'rejected'))
+                ->countAllResults();
+        }
+
+        return array_filter($waiting);
     }
 
     /**
@@ -342,10 +358,11 @@ class LetterModel extends Model
      * @param array<string, int|string> $file   From LetterFiles::store()
      * @param array<string, mixed>      $user    Must belong to a department
      * @param int|null                  $reuseId Cancelled letter whose number is used again
+     * @param string                    $action  Name of the first history entry
      *
      * @return array{id: int, registration_no: string}
      */
-    public function registerIncoming(array $fields, array $file, array $user, ?int $reuseId = null): array
+    public function registerIncoming(array $fields, array $file, array $user, ?int $reuseId = null, string $action = 'registered'): array
     {
         $this->db->transException(true)->transBegin();
 
@@ -369,7 +386,7 @@ class LetterModel extends Model
                 'uploaded_by' => (int) $user['id'],
                 'created_at'  => date('Y-m-d H:i:s'),
             ]);
-            model(LetterHistoryModel::class)->record((int) $id, $user, 'registered');
+            model(LetterHistoryModel::class)->record((int) $id, $user, $action);
 
             $this->db->transCommit();
         } catch (Throwable $e) {

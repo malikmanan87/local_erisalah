@@ -35,6 +35,9 @@
         <div><dt><?= lang('App.letters.confidentiality') ?></dt><dd><?= lang('App.confidentialities.' . $letter['confidentiality']) ?></dd></div>
         <div><dt><?= lang('App.letters.department') ?></dt><dd><?= esc($letter['department_code']) ?></dd></div>
         <div><dt><?= lang('App.letters.registeredBy') ?></dt><dd><?= esc($letter['created_by_name']) ?>, <?= esc(format_date($letter['created_at'])) ?></dd></div>
+        <?php if ($source !== null): ?>
+            <div><dt><?= lang('App.letters.cameFrom') ?></dt><dd><?= esc($source['department_name']) ?>, <?= esc($source['registration_no']) ?></dd></div>
+        <?php endif ?>
         <?php if ($replaces !== null): ?>
             <div><dt><?= lang('App.letters.numberReused') ?></dt><dd><a href="<?= site_url('incoming-letters/' . $replaces['id']) ?>"><?= lang('App.letters.cancelledLetter') ?></a></dd></div>
         <?php endif ?>

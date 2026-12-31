@@ -33,7 +33,7 @@ $chosen    = (array) old('officers', [], false);
                 <button class="button button-danger" type="submit"><?= lang('App.letters.returnLetter') ?></button>
             </form>
         </details>
-        <?php if ($letter['confidentiality'] === 'confidential'): ?>
+        <?php if ($letter['confidentiality'] === 'confidential' && $source === null): ?>
             <form class="inline-form" method="post" action="<?= $letterUrl ?>/declassify" data-confirm="<?= esc(lang('App.letters.confirmDeclassify'), 'attr') ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="version" value="<?= (int) $letter['version'] ?>">

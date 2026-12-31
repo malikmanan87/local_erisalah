@@ -55,6 +55,18 @@ if (! function_exists('status_badge')) {
     }
 }
 
+if (! function_exists('delivery_badge')) {
+    /**
+     * How far a letter has come in the department it was sent to.
+     */
+    function delivery_badge(string $state): string
+    {
+        $color = ['received' => 'blue', 'completed' => 'green', 'rejected' => 'red'][$state] ?? 'gray';
+
+        return '<span class="badge badge-' . $color . '">' . esc(lang('App.deliveryStates.' . $state)) . '</span>';
+    }
+}
+
 if (! function_exists('priority_badge')) {
     /**
      * Empty for normal letters, so that only those needing attention stand out.

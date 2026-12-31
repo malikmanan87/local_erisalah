@@ -4,6 +4,7 @@ namespace App\Libraries;
 
 use CodeIgniter\HTTP\Files\UploadedFile;
 use CodeIgniter\HTTP\IncomingRequest;
+use RuntimeException;
 
 /**
  * Keeps letter PDFs outside the public folder. They are only sent by a controller
@@ -61,6 +62,28 @@ class LetterFiles
         $file->move($this->folder . dirname($details['stored_name']), basename($details['stored_name']));
 
         return $details;
+    }
+
+    /**
+     * @param array<string, mixed> $attachment Row of the attachments table
+     *
+     * @return array{original_name: string, stored_name: string, size: int, sha256: string}
+     */
+    public function copy(array $attachment): array
+    {
+        $storedName = date('Y') . '/' . bin2hex(random_bytes(16)) . '.pdf';
+        $folder     = dirname($this->path($storedName));
+
+        if ((! is_dir($folder) && ! mkdir($folder, 0755, true)) || ! copy($this->path($attachment['stored_name']), $this->path($storedName))) {
+            throw new RuntimeException("Attachment {$attachment['id']} could not be copied.");
+        }
+
+        return [
+            'original_name' => $attachment['original_name'],
+            'stored_name'   => $storedName,
+            'size'          => (int) $attachment['size'],
+            'sha256'        => $attachment['sha256'],
+        ];
     }
 
     public function path(string $storedName): string

@@ -148,6 +148,8 @@ class OutgoingWorkflow extends LetterChanges
                 $changes[] = ['field' => 'attachment', 'old' => $this->replaceFile((int) $letter['id'], $file, $user), 'new' => $file['original_name']];
             }
 
+            // Registered departments find the letter among those they have to receive.
+            $this->db->table('letter_recipients')->where(['letter_id' => $letter['id'], 'department_id !=' => null])->update(['status' => 'pending']);
             $this->history($letter, $user, 'sent', null, $changes);
 
             return ['status' => 'sent', 'sent_date' => $date, 'sent_method' => $method];

@@ -58,6 +58,12 @@
             <?php endforeach ?>
         </ul>
         <a class="button button-primary button-center" href="<?= site_url('incoming-letters' . ($isOfficer ? '?mine=1' : '')) ?>"><?= lang($isOfficer ? 'App.letters.allMyTasks' : 'App.dashboard.allIncoming') ?></a>
+        <?php if ($toReceive > 0): ?>
+            <div class="waiting">
+                <h2><?= lang('App.letters.deliveries') ?></h2>
+                <p><a href="<?= site_url('incoming-letters/deliveries') ?>"><?= esc(lang('App.dashboard.toReceive', [$toReceive])) ?></a></p>
+            </div>
+        <?php endif ?>
         <?php if ($waiting !== []): ?>
             <div class="waiting">
                 <h2><?= lang('App.letters.outgoing.plural') ?></h2>

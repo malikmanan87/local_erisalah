@@ -36,6 +36,9 @@ if (service('currentUser')->is(Role::SuperAdmin, Role::DepartmentAdmin)) {
             <?php if ($active): ?>
                 <div class="submenu">
                     <a href="<?= site_url($base) ?>" <?= $path === $base ? 'aria-current="page"' : '' ?>><?= esc($listLabel) ?></a>
+                    <?php if ($base === 'incoming-letters' && $canCreate[$base]): ?>
+                        <a href="<?= site_url('incoming-letters/deliveries') ?>" <?= str_starts_with($path, 'incoming-letters/deliveries') ? 'aria-current="page"' : '' ?>><?= lang('App.letters.deliveries') ?></a>
+                    <?php endif ?>
                     <?php if ($canCreate[$base] ?? true): ?>
                         <a href="<?= site_url($base . '/create') ?>" <?= $path === $base . '/create' ? 'aria-current="page"' : '' ?>><?= lang($base === 'outgoing-letters' ? 'App.nav.newDraft' : 'App.nav.registerNew') ?></a>
                     <?php endif ?>

@@ -34,7 +34,7 @@ $version   = '<input type="hidden" name="version" value="' . (int) $letter['vers
     <dl class="detail-list">
         <div><dt><?= lang('App.letters.registrationNo') ?></dt><dd><?= esc($letter['registration_no'] ?? lang('App.letters.noNumberYet')) ?></dd></div>
         <div><dt><?= lang('App.letters.referenceNo') ?></dt><dd><?= esc($letter['reference_no']) ?></dd></div>
-        <div><dt><?= lang('App.letters.outgoing.party') ?></dt><?php foreach ($recipients as $recipient): ?><dd><?= esc($recipient['name']) ?></dd><?php endforeach ?></div>
+        <div><dt><?= lang('App.letters.outgoing.party') ?></dt><?php foreach ($recipients as $recipient): ?><dd><?= esc($recipient['name']) ?><?php if ($recipient['delivery'] !== null): ?> <?= delivery_badge($recipient['delivery']) ?><?php endif ?><?php if ($seesReason && $recipient['reject_reason'] !== null): ?><small class="sub"><?= esc($recipient['reject_reason']) ?></small><?php endif ?></dd><?php endforeach ?></div>
         <div><dt><?= lang('App.letters.letterDate') ?></dt><dd><?= esc(format_date($letter['letter_date'])) ?></dd></div>
         <div><dt><?= lang('App.letters.category') ?></dt><dd><?= lang('App.categories.' . $letter['category']) ?></dd></div>
         <div><dt><?= lang('App.letters.priority') ?></dt><dd><?= lang('App.priorities.' . $letter['priority']) ?></dd></div>
@@ -105,11 +105,12 @@ $version   = '<input type="hidden" name="version" value="' . (int) $letter['vers
 <?php endif ?>
 <?php if ($canSend): ?>
     <section class="card follow-up">
-        <h2><?= lang('App.letters.recordSent') ?></h2>
-        <p class="caption"><?= lang('App.letters.recordSentHint') ?></p>
+        <h2><?= lang($hasOutside ? 'App.letters.recordSent' : 'App.letters.sendLetter') ?></h2>
+        <p class="caption"><?= $hasInside ? lang('App.letters.deliverHint') : '' ?> <?= lang('App.letters.recordSentHint') ?></p>
         <form method="post" action="<?= $letterUrl ?>/sent" enctype="multipart/form-data" data-submit-once>
             <?= csrf_field() ?><?= $version ?>
             <div class="field-grid">
+                <?php if ($hasOutside): ?>
                 <label><?= lang('App.letters.outgoing.partyDate') ?> *<input type="date" name="sent_date" value="<?= esc(old('sent_date', date('Y-m-d'), false), 'attr') ?>" min="<?= substr($letter['reviewed_at'], 0, 10) ?>" max="<?= date('Y-m-d') ?>" required></label>
                 <label><?= lang('App.letters.sentMethod') ?> *
                     <select name="sent_method" required>
@@ -119,12 +120,13 @@ $version   = '<input type="hidden" name="version" value="' . (int) $letter['vers
                         <?php endforeach ?>
                     </select>
                 </label>
+                <?php endif ?>
                 <label class="full"><?= lang('App.letters.signedCopy') ?>
                     <input type="file" name="attachment" accept="application/pdf,.pdf" data-max-bytes="<?= LetterFiles::MAX_BYTES ?>" data-too-large="<?= esc(lang('App.letters.fileTooLarge'), 'attr') ?>">
                     <small><?= lang('App.letters.signedCopyHint') ?></small>
                 </label>
             </div>
-            <div class="form-actions"><button class="button button-primary" type="submit"><?= lang('App.letters.markSent') ?></button></div>
+            <div class="form-actions"><button class="button button-primary" type="submit"><?= lang($hasOutside ? 'App.letters.markSent' : 'App.letters.sendLetter') ?></button></div>
         </form>
     </section>
 <?php endif ?>

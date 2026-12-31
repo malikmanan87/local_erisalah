@@ -11,6 +11,7 @@ use App\Models\AuditLogModel;
 use App\Models\LetterAssignmentModel;
 use App\Models\LetterHistoryModel;
 use App\Models\LetterModel;
+use App\Models\LetterRecipientModel;
 use App\Models\UserModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -104,6 +105,15 @@ class IncomingLetters extends BaseController
         }
 
         [$fields, $errors] = $this->validatedFields();
+        $fromDepartment    = model(LetterRecipientModel::class)->sourceOf((int) $letter['id']) !== null;
+
+        // What another department wrote stays as it was sent.
+        if ($fromDepartment) {
+            foreach (['reference_no', 'letter_date', 'sender_name', 'subject'] as $name) {
+                $fields[$name] = (string) $letter[$name];
+                unset($errors[$name]);
+            }
+        }
 
         if ($letter['confidentiality'] === 'confidential' && $fields['confidentiality'] === 'normal') {
             $errors['confidentiality'] = lang('App.letters.onlyHeadDeclassifies');
@@ -113,7 +123,7 @@ class IncomingLetters extends BaseController
         $file  = $files->fromRequest($this->request);
 
         // Without a new file the current PDF stays.
-        if ($file !== null && $file->getError() === UPLOAD_ERR_NO_FILE) {
+        if ($fromDepartment || ($file !== null && $file->getError() === UPLOAD_ERR_NO_FILE)) {
             $file = null;
         }
 
@@ -206,6 +216,7 @@ class IncomingLetters extends BaseController
         return view('incoming_letters/show', [
             'title'       => lang('App.letters.incoming.details'),
             'letter'      => $letter,
+            'source'      => model(LetterRecipientModel::class)->sourceOf((int) $letter['id']),
             'attachments' => array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] === null),
             'oldFiles'    => $isStaff ? array_filter($attachments, static fn (array $a): bool => $a['replaced_at'] !== null) : [],
             'assignments' => $assignments,
@@ -270,6 +281,7 @@ class IncomingLetters extends BaseController
         return view('incoming_letters/form', [
             'title'    => lang($letter === null ? 'App.letters.incoming.register' : 'App.letters.incoming.edit'),
             'letter'   => $letter,
+            'locked'   => $letter !== null && model(LetterRecipientModel::class)->sourceOf((int) $letter['id']) !== null ? 'readonly' : '',
             'reusable' => $letter === null ? model(LetterModel::class)->reusableNumbers(service('currentUser')->get(), 'incoming') : [],
             'maxBytes' => LetterFiles::MAX_BYTES,
         ]);

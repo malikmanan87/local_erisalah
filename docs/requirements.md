@@ -108,7 +108,7 @@ Sumber: dokumen keperluan pemilik sistem (5 muka surat) dan keputusan pada 2026-
 5. Penyedia atau Admin merekod tarikh dan cara penghantaran. Salinan bertandatangan boleh dimuat naik pada masa ini.
 6. Surat yang telah dihantar diarkibkan.
 
-Penghantaran terus kepada jabatan berdaftar melalui sistem belum dibina (bahagian 5). Buat masa ini semua surat dihantar secara manual.
+Jabatan berdaftar menerima surat terus melalui sistem (bahagian 5). Tarikh dan cara penghantaran hanya diisi jika ada penerima di luar sistem.
 
 | Status | Kod | Boleh kemas kini | Tindakan seterusnya |
 |---|---|---|---|
@@ -131,18 +131,21 @@ Penghantaran terus kepada jabatan berdaftar melalui sistem belum dibina (bahagia
 - PDF yang diganti disimpan dan hanya dilihat oleh penyedia, Admin dan Ketua Jabatan.
 - Hanya jabatan yang aktif serta mempunyai Admin dan Ketua Jabatan boleh dipilih sebagai penerima.
 
-## 5. Komunikasi antara jabatan *(cadangan)*
+## 5. Komunikasi antara jabatan
 
 1. Jabatan A menghantar surat keluar kepada Jabatan B.
 2. Surat muncul dalam kotak "To receive" Admin Jabatan B, bersama PDF. Tiada imbasan atau kemasukan data semula.
 3. Admin Jabatan B menerima surat. Sistem mencipta rekod surat masuk milik Jabatan B dengan nombor pendaftarannya sendiri. Admin juga boleh menolak surat yang tersilap jabatan, dengan sebab.
 4. Surat itu mengikut aliran surat masuk biasa dalam Jabatan B.
-5. Jabatan B membalas dengan surat keluar yang dipautkan kepada surat asal, jadi kedua-dua jabatan melihat rantaian surat dan balasan.
+5. *(belum dibina)* Jabatan B membalas dengan surat keluar yang dipautkan kepada surat asal, jadi kedua-dua jabatan melihat rantaian surat dan balasan.
 
 Had maklumat:
 
-- Jabatan A hanya melihat status penghantaran: Sent, Received, Rejected atau Completed. Arahan, catatan dan nama pegawai Jabatan B tidak dipaparkan.
+- Jabatan A hanya melihat status penghantaran: Not received yet, Received, Rejected (dengan sebab) atau Completed. Arahan, catatan dan nama pegawai Jabatan B tidak dipaparkan.
 - Tahap Sulit dibawa bersama surat dan tidak boleh diturunkan oleh jabatan penerima.
+- Sebelum diterima, surat Sulit boleh dibuka oleh semua Admin jabatan penerima. Selepas itu peraturan surat masuk biasa digunakan.
+- Jabatan B menyimpan salinan PDF sendiri. No. rujukan, tarikh surat, pengirim, perkara dan PDF tidak boleh diubah; kategori, keutamaan dan tarikh terima boleh.
+- Surat tidak boleh dihantar jika jabatan penerima tidak lagi aktif atau tiada Admin dan Ketua Jabatan.
 - Komunikasi dibuat melalui surat rasmi dan balasan, bukan ruang sembang, supaya setiap urusan mempunyai rekod.
 
 ## 6. Medan surat masuk
@@ -169,7 +172,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 | `departments` | Jabatan berdaftar | `code` (unik), `name`, `is_active` |
 | `users` | Akaun pengguna | `department_id`, `name`, `username` (unik), `email` (unik, pilihan), `password_hash`, `role`, `is_active`, `must_change_password`, `locale` |
 | `letters` | Surat masuk dan keluar, dimiliki oleh satu jabatan | `department_id`, `direction`, `registration_no`, medan bahagian 6, `sent_date`, `sent_method`, `status`, `version`, `cancel_reason`, `replaces_letter_id`, `reply_to_letter_id`, `created_by`, `reviewed_by`, `public_token` |
-| `letter_recipients` | Penerima surat keluar | `letter_id`, `department_id` atau `external_name`, `status`, `incoming_letter_id`, `reject_reason`, `received_at` |
+| `letter_recipients` | Penerima surat keluar | `letter_id`, `department_id` atau `external_name`, `status`, `incoming_letter_id`, `reject_reason`, `handled_by`, `handled_at` |
 | `letter_assignments` | Tugasan setiap pegawai | `letter_id`, `officer_id`, `assigned_by`, `instruction`, `due_date`, `status`, `completed_at` |
 | `letter_history` | Sejarah perubahan surat | `letter_id`, `user_id`, `action`, `note`, `changes` |
 | `assignment_updates` | Catatan dan perubahan status | `assignment_id`, `user_id`, `note`, `status` |
@@ -189,7 +192,7 @@ Pegawai, arahan dan tarikh akhir diisi oleh Ketua Jabatan semasa pengagihan.
 2. Pendaftaran surat masuk, lampiran PDF, nombor pendaftaran dan audit. **Siap di localhost.**
 3. Semakan, pengagihan dan tindakan pegawai. **Siap di localhost.**
 4. Surat keluar dan kelulusan. **Siap di localhost.**
-5. Penghantaran, penerimaan dan balasan antara jabatan.
+5. Penghantaran, penerimaan dan balasan antara jabatan. **Penghantaran dan penerimaan siap di localhost.**
 6. Notifikasi, peringatan (3 hari dan 1 hari sebelum tarikh akhir) dan surat lewat.
 7. Carian penuh, dashboard mengikut peranan, laporan dan eksport.
 8. Kod QR, sandaran berkala dan e-mel.
